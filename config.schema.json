@@ -1,0 +1,583 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "installationId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "demo",
+        "local"
+      ]
+    },
+    "coverage": {
+      "type": "string",
+      "const": "registered_only"
+    },
+    "billing": {
+      "type": "string",
+      "const": "subscription_only"
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "questions": {
+          "type": "string",
+          "enum": [
+            "chatgpt",
+            "codex"
+          ]
+        },
+        "research": {
+          "type": "string",
+          "enum": [
+            "chatgpt",
+            "codex"
+          ]
+        },
+        "documents": {
+          "type": "string",
+          "enum": [
+            "chatgpt",
+            "codex"
+          ]
+        },
+        "calendar": {
+          "type": "string",
+          "enum": [
+            "chatgpt",
+            "codex"
+          ]
+        },
+        "development": {
+          "type": "string",
+          "enum": [
+            "chatgpt",
+            "codex"
+          ]
+        }
+      },
+      "required": [
+        "questions",
+        "research",
+        "documents",
+        "calendar",
+        "development"
+      ],
+      "additionalProperties": false
+    },
+    "hosts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "revoked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "revoked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "allowedHosts": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+            }
+          },
+          "defaultTarget": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "channel",
+          "allowedHosts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "hostId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "chatgpt",
+              "codex"
+            ]
+          },
+          "adapter": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "codex",
+              "chatgpt-desktop"
+            ]
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+            }
+          },
+          "runtimeId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "local",
+              "remote",
+              "cloud"
+            ]
+          },
+          "accountRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workspaceRef": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceProjectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceConversationId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^\\S+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaultProfile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capabilities": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "verifiedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidence": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "partial",
+                  "unsupported",
+                  "unverified"
+                ]
+              },
+              "models": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+                    },
+                    "efforts": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "efforts"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "permissions": {
+                "type": "object",
+                "properties": {
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "write": {
+                    "type": "boolean"
+                  },
+                  "network": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "read",
+                  "write",
+                  "network"
+                ],
+                "additionalProperties": false
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "skill",
+                        "app"
+                      ]
+                    },
+                    "origin": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120,
+                      "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+                    },
+                    "version": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\r\\n]*\\S)?$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "accountRef": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256,
+                          "pattern": "^\\S+$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "installed": {
+                      "type": "boolean"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "usable": {
+                      "type": "boolean"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "origin",
+                    "version",
+                    "accountRef",
+                    "installed",
+                    "connected",
+                    "enabled",
+                    "usable",
+                    "scopes"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "selection": {
+                "type": "string",
+                "enum": [
+                  "enforced",
+                  "preference",
+                  "interface"
+                ]
+              }
+            },
+            "required": [
+              "version",
+              "verifiedAt",
+              "evidence",
+              "status",
+              "models",
+              "permissions",
+              "tools",
+              "selection"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "hostId",
+          "product",
+          "adapter",
+          "aliases",
+          "runtimeId",
+          "environment",
+          "accountRef",
+          "workspaceRef",
+          "sourceProjectId",
+          "sourceConversationId",
+          "defaultProfile",
+          "capabilities"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "targetId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "effort": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "read": {
+                "type": "boolean"
+              },
+              "write": {
+                "type": "boolean"
+              },
+              "network": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "read",
+              "write",
+              "network"
+            ],
+            "additionalProperties": false
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+            }
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+                },
+                "accountRef": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "^\\S+$"
+                },
+                "scopes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "accountRef",
+                "scopes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "exclusiveTools": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "targetId",
+          "model",
+          "effort",
+          "permissions",
+          "skills",
+          "apps",
+          "exclusiveTools"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version",
+    "installationId",
+    "mode",
+    "coverage",
+    "billing",
+    "preferences",
+    "hosts",
+    "devices",
+    "targets",
+    "profiles"
+  ],
+  "additionalProperties": false
+}

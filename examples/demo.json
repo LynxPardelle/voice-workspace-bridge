@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "installationId": "demo",
+  "mode": "demo",
+  "coverage": "registered_only",
+  "billing": "subscription_only",
+  "preferences": {
+    "questions": "chatgpt",
+    "research": "chatgpt",
+    "documents": "chatgpt",
+    "calendar": "chatgpt",
+    "development": "codex"
+  },
+  "hosts": [
+    {
+      "id": "host-a",
+      "revoked": false
+    },
+    {
+      "id": "host-b",
+      "revoked": false
+    }
+  ],
+  "devices": [
+    {
+      "id": "echo-a",
+      "owner": "demo",
+      "channel": "cli",
+      "allowedHosts": [
+        "host-a"
+      ],
+      "defaultTarget": "code-a"
+    },
+    {
+      "id": "echo-b",
+      "owner": "demo",
+      "channel": "cli",
+      "allowedHosts": [
+        "host-b"
+      ],
+      "defaultTarget": "ask-b"
+    }
+  ],
+  "targets": [
+    {
+      "id": "code-a",
+      "hostId": "host-a",
+      "product": "codex",
+      "adapter": "mock",
+      "aliases": [
+        "código",
+        "proyecto de prueba"
+      ],
+      "runtimeId": "demo-codex",
+      "environment": "local",
+      "accountRef": "demo-dev",
+      "workspaceRef": "demo-a",
+      "sourceProjectId": "project-a",
+      "sourceConversationId": "thread-a",
+      "defaultProfile": "dev-a",
+      "capabilities": {
+        "version": "demo-1",
+        "status": "supported",
+        "verifiedAt": "2026-01-01T00:00:00Z",
+        "evidence": "Synthetic fixture only",
+        "models": [
+          {
+            "id": "demo-model",
+            "efforts": [
+              "low",
+              "medium"
+            ]
+          }
+        ],
+        "permissions": {
+          "read": true,
+          "write": false,
+          "network": false
+        },
+        "tools": [],
+        "selection": "enforced"
+      }
+    },
+    {
+      "id": "ask-b",
+      "hostId": "host-b",
+      "product": "chatgpt",
+      "adapter": "mock",
+      "aliases": [
+        "consulta",
+        "documentos de prueba"
+      ],
+      "runtimeId": "demo-chat",
+      "environment": "cloud",
+      "accountRef": "demo-user",
+      "workspaceRef": "demo-b",
+      "sourceProjectId": "project-b",
+      "sourceConversationId": "chat-b",
+      "defaultProfile": "docs-b",
+      "capabilities": {
+        "version": "demo-1",
+        "status": "supported",
+        "verifiedAt": "2026-01-01T00:00:00Z",
+        "evidence": "Synthetic fixture only",
+        "models": [
+          {
+            "id": "demo-model",
+            "efforts": [
+              "low",
+              "medium"
+            ]
+          }
+        ],
+        "permissions": {
+          "read": true,
+          "write": false,
+          "network": false
+        },
+        "tools": [
+          {
+            "id": "drafting",
+            "name": "Redacción",
+            "kind": "skill",
+            "origin": "mock",
+            "version": "1",
+            "accountRef": null,
+            "installed": true,
+            "enabled": true,
+            "connected": false,
+            "usable": true,
+            "scopes": []
+          },
+          {
+            "id": "files",
+            "name": "Documentos",
+            "kind": "app",
+            "origin": "mock",
+            "version": "1",
+            "accountRef": "example-files",
+            "installed": true,
+            "enabled": true,
+            "connected": true,
+            "usable": true,
+            "scopes": [
+              "files.read"
+            ]
+          }
+        ],
+        "selection": "enforced"
+      }
+    },
+    {
+      "id": "pending-chat",
+      "hostId": "host-a",
+      "product": "chatgpt",
+      "adapter": "chatgpt-desktop",
+      "aliases": [
+        "chat pendiente"
+      ],
+      "runtimeId": "desktop",
+      "environment": "local",
+      "accountRef": null,
+      "workspaceRef": null,
+      "sourceProjectId": null,
+      "sourceConversationId": null,
+      "defaultProfile": null,
+      "capabilities": {
+        "version": null,
+        "verifiedAt": null,
+        "evidence": null,
+        "status": "unverified",
+        "models": [],
+        "permissions": {
+          "read": false,
+          "write": false,
+          "network": false
+        },
+        "tools": [],
+        "selection": "interface"
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "id": "dev-a",
+      "targetId": "code-a",
+      "model": "demo-model",
+      "effort": "low",
+      "permissions": {
+        "read": true,
+        "write": false,
+        "network": false
+      },
+      "skills": [],
+      "apps": [],
+      "exclusiveTools": true
+    },
+    {
+      "id": "docs-b",
+      "targetId": "ask-b",
+      "model": "demo-model",
+      "effort": "medium",
+      "permissions": {
+        "read": true,
+        "write": false,
+        "network": false
+      },
+      "skills": [
+        "drafting"
+      ],
+      "apps": [
+        {
+          "id": "files",
+          "accountRef": "example-files",
+          "scopes": [
+            "files.read"
+          ]
+        }
+      ],
+      "exclusiveTools": true
+    }
+  ]
+}

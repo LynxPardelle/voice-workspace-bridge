@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "installationId": "local-example",
+  "mode": "local",
+  "coverage": "registered_only",
+  "billing": "subscription_only",
+  "preferences": {
+    "questions": "chatgpt",
+    "research": "chatgpt",
+    "documents": "chatgpt",
+    "calendar": "chatgpt",
+    "development": "codex"
+  },
+  "hosts": [
+    {
+      "id": "laptop",
+      "revoked": false
+    }
+  ],
+  "devices": [
+    {
+      "id": "desk",
+      "owner": "operator",
+      "channel": "cli",
+      "allowedHosts": [
+        "laptop"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "test-chat",
+      "hostId": "laptop",
+      "product": "chatgpt",
+      "adapter": "chatgpt-desktop",
+      "aliases": [
+        "prueba manual"
+      ],
+      "runtimeId": "desktop",
+      "environment": "local",
+      "accountRef": "example-account",
+      "workspaceRef": "example-workspace",
+      "sourceProjectId": "example-project",
+      "sourceConversationId": "example-conversation",
+      "defaultProfile": null,
+      "capabilities": {
+        "version": null,
+        "verifiedAt": null,
+        "evidence": null,
+        "status": "unverified",
+        "models": [],
+        "permissions": {
+          "read": false,
+          "write": false,
+          "network": false
+        },
+        "tools": [],
+        "selection": "interface"
+      }
+    }
+  ],
+  "profiles": []
+}
