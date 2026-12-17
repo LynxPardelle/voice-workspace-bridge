@@ -1,6 +1,10 @@
 # Alexa en español de México
 
-El [modelo de interacción de desarrollo](../packages/channels/alexa/es-MX.json) y el [adaptador](../packages/channels/alexa/index.ts) permiten probar eventos JSON ficticios de forma local. Faltan la conexión con un transporte autenticado, la compilación del modelo en Amazon y las pruebas de voz con un Echo.
+El [piloto de desarrollo](../infra/pilot/README.md) incorpora un [manifiesto](../infra/skill/skill.json), un [modelo es-MX](../infra/skill/interactionModels/custom/es-MX.json) y un receptor AWS de consultas de estado. Se verificó el recorrido privado por AWS con eventos de formato Alexa. La prueba con Amazon y el dispositivo físico sigue pendiente.
+
+## Modelo de la demostración local
+
+El [modelo de interacción de desarrollo](../packages/channels/alexa/es-MX.json) y el [adaptador](../packages/channels/alexa/index.ts) permiten probar eventos JSON ficticios de forma local. La demo se ejecuta sin conexión con Amazon. La compilación del modelo en el servicio y las pruebas de voz con un Echo se verifican aparte.
 
 Para ejecutar las pruebas del canal desde la raíz, con las dependencias instaladas, usa estos comandos.
 

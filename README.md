@@ -2,7 +2,7 @@
 
 Puente experimental para dirigir una solicitud a una conversación de **ChatGPT** o **Codex** desde un dispositivo registrado. Cada instalación tiene su propio catálogo de hosts, cuentas, perfiles y permisos.
 
-**Versión 0.2.0 · Alcance experimental.** La cola de voz ejecuta únicamente encargos simulados. La CLI permite [crear y comprobar un hilo real de Codex](docs/PROBE.md) con dos mensajes fijos, deduplicar la solicitud y volver a comprobar el resultado sin reenviar. También valida [un intercambio de dos turnos de ChatGPT](docs/CHATGPT.md) mediante un recibo que aporta un cliente autorizado de Desktop. La instalación de referencia comprobó un proyecto nativo y su chat usando la web oficial y Desktop. Falta el transporte autónomo a ChatGPT, Alexa y otras computadoras. Consulta la [matriz de capacidades](docs/CAPABILITIES.md) y el [estado de implementación](docs/STATUS.md).
+**Versión 0.3.0 · Piloto experimental.** El [piloto AWS para Alexa es-MX](infra/pilot/README.md) permite consultar dos estados de prueba mediante una cola privada y un trabajador temporal. El transporte se comprobó con invocaciones firmadas y eventos sintéticos. La activación de Amazon y el uso físico desde Echo siguen sin verificar. La cola general de voz de la CLI conserva el simulador. La CLI permite [crear y comprobar un hilo real de Codex](docs/PROBE.md) con dos mensajes fijos, deduplicar la solicitud y volver a comprobar el resultado sin reenviar. También valida [un intercambio de dos turnos de ChatGPT](docs/CHATGPT.md) mediante un recibo que aporta un cliente autorizado de Desktop. La instalación de referencia comprobó un proyecto nativo y su chat usando la web oficial y Desktop. Faltan la escritura autónoma en chats existentes de ChatGPT, el reconocimiento de voz en un Echo y la operación entre equipos físicos. Consulta la [matriz de capacidades](docs/CAPABILITIES.md) y el [estado de implementación](docs/STATUS.md).
 
 ## Prueba automática sin credenciales
 
@@ -51,6 +51,6 @@ La aceptación devuelve el encargo a la cola. Solo el trabajador puede completar
 - [Alexa es-MX](docs/ALEXA.md) · eventos de desarrollo y números de tarea por dispositivo.
 - [Arquitectura](docs/ARCHITECTURE.md), [seguridad](SECURITY.md), [costos](docs/COSTS.md) y [propuesta de piloto](infra/README.md).
 
-Cada operador administra su propia instalación y sus costos. El programa no compra créditos, cambia permisos de plugins, habilita una API de pago ni crea recursos AWS. Los clientes reales pueden requerir conexión, autenticación y cuota de suscripción.
+Cada operador administra su propia instalación y sus costos. La demo no compra créditos ni crea recursos AWS. El despliegue opcional de CloudFormation sí genera recursos y puede ocasionar cargos. La skill solo se prepara en desarrollo. Los clientes reales pueden requerir conexión, autenticación y cuota de suscripción.
 
 Licencia [MIT](LICENSE) para el código del proyecto. Consulta [cómo contribuir](CONTRIBUTING.md).

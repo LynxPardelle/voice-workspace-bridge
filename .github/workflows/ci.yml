@@ -17,6 +17,11 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r infra/pilot/requirements-test.txt
+      - run: python -B -m unittest discover -s infra/pilot
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: node scripts/demo.mjs

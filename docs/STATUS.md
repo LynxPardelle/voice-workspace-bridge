@@ -1,13 +1,22 @@
 # Estado de implementación
 
-**16 de diciembre de 2026 · 0.2.0 experimental.** La instalación local permite comprobar cada producto en un destino real y probar la coordinación de trabajos en una simulación. La cola de voz sigue aislada de los dos productos. La [matriz de capacidades](CAPABILITIES.md) separa la evidencia de la interfaz, los adaptadores y las pruebas sintéticas.
+**16 de diciembre de 2026 · 0.3.0 experimental.** La [matriz de capacidades](CAPABILITIES.md) distingue las consultas de estado reales, los eventos sintéticos y el reconocimiento en un equipo físico. El [piloto privado de Alexa](../infra/pilot/README.md) ya se probó con una laptop en Windows y una pila de AWS en us-east-1. El puente aún no recibe peticiones pronunciadas desde un Echo.
+
+## Resultado del piloto de lectura
+
+- AWS confirmó cinco recursos nuevos de CloudFormation. La función Lambda quedó activa con invocación privada IAM, sin URL pública y sin disparador de Alexa hasta verificar la skill. DynamoDB usa capacidad bajo demanda, TTL y una sola transacción para la solicitud, el número de tarea y la entrada en la cola.
+- En una prueba de integración, una solicitud sintética de apertura recibió un código temporal y el operador vinculó el dispositivo simulado. El trabajador asumió un rol de una hora y registró su disponibilidad mediante conexiones salientes.
+- Se registraron dos tareas independientes. La primera comprobó por lectura los dos turnos reales del ensayo de Codex. La segunda recuperó la observación reciente de un chat real verificado en Desktop. No se envió una pregunta nueva a los productos. El dispositivo de prueba recibió ambos resultados a través de invocaciones firmadas.
+- Se repitieron los eventos y se consultó desde otro dispositivo. Se conservaron dos resultados y se denegó la consulta ajena. Se revocó el vínculo sintético, se confirmó el rechazo y se detuvo el trabajador. La pila permanece disponible y puede generar cargos por uso.
+- Las 23 pruebas de Python cubren la cola, los permisos de desarrollo, la pérdida de respuesta, la vinculación, la recuperación y los rechazos. La integración continua opera sin credenciales personales.
+- La configuración local para Amazon Developer y la plantilla desplegada superaron la comprobación previa. El perfil autenticado de ASK no estaba disponible. La activación se detuvo antes de crear la skill. Quedan pendientes la compilación de es-MX, la habilitación de desarrollo, el simulador y el Echo físico.
 
 ## Resultado reproducible
 
-- Monorepo TypeScript y npm con lockfile, esquema JSON, dos configuraciones ficticias y CLI. Una instalación limpia con `npm ci --ignore-scripts` pasó `npm run check` con 74 pruebas sin credenciales y la demo de extremo a extremo con `npm run demo`.
+- Monorepo TypeScript y npm con lockfile, esquema JSON, dos configuraciones ficticias y CLI. Una instalación limpia con `npm ci --ignore-scripts` pasó `npm run check` con 83 pruebas de Node sin credenciales y la demo de extremo a extremo con `npm run demo`.
 - Selección explícita de producto, destino, perfil y capacidades. Registro y revocación de hosts y dispositivos, colas por host, exclusión de escritores, caducidad y decisiones vinculadas al turno. SQLite persiste el estado.
 - En PowerShell se arrancó el trabajador, se enviaron dos encargos simulados a hosts distintos, se aprobó una vez el segundo y se comprobó su reanudación sin cambiar de turno. Se repitieron las claves sin duplicar trabajos. La bandeja quedó vacía y se detuvo el proceso. La demo automática también recuperó un recibo incierto sin reenviar.
-- [Canal Alexa de desarrollo](ALEXA.md) probado con eventos sintéticos en español de México. [Propuesta de piloto](../infra/README.md) y estimador disponibles para revisión. Sin servicios AWS desplegados, compras de API, publicación de la skill ni pruebas físicas con Echo.
+- [Canal Alexa de desarrollo](ALEXA.md) probado con eventos sintéticos en español de México. [Propuesta de piloto](../infra/README.md) y estimador disponibles para revisión. El piloto privado de lectura se desplegó después de revisar la propuesta de infraestructura. Sin compras de API, publicación comercial ni pruebas físicas con Echo.
 
 ## Pruebas independientes en destinos reales
 
@@ -17,12 +26,10 @@
 
 **Proyecto de desarrollo.** App Server confirmó la carpeta y su proyecto local. En Desktop se encontró el proyecto de ChatGPT. La entrada de carpeta local sigue ausente en ese catálogo. Desktop rechazó el traslado de dos hilos dedicados al no identificar su proyecto de origen. El proyecto privado y el directorio de código conservan identidades independientes.
 
-## Siguiente tarea · Probar un encargo acotado desde un cliente autorizado
+## Siguiente tarea · Primera prueba desde Echo Dot
 
-Desde móvil o Desktop, retomar en el proyecto nativo con esta tarea de desarrollo. Evaluar un transporte admitido que pueda autenticar al cliente de ChatGPT y enlazar una solicitud local al chat de prueba.
+En la instalación privada, comprobar la autenticación del perfil de ASK y terminar el flujo de [activación de desarrollo](../infra/pilot/README.md). Confirmar que la autorización de Lambda corresponde a una única skill, comprobar el modelo es-MX y la apertura en el simulador oficial. Con la cuenta correcta y el idioma compatible, probar «Alexa, abre puente de trabajo» y confirmar el código del dispositivo físico en la laptop.
 
-1. Comprobar qué interfaz puede aportar cuenta, espacio, proyecto, conversación y propiedad de escritura sin usar endpoints privados. Si solo existe el acceso asistido de Desktop, conservar ese límite en la matriz.
-2. Implementar una prueba con una única solicitud de lectura de estado y una respuesta breve. Vincular petición, remitente, turno y resultado. Simular desconexión después del envío, revocación y dos clientes competidores.
-3. Aceptar la prueba solo si hay evidencia del turno correcto, aislamiento del dispositivo y ausencia de reenvío tras reiniciar. Mantener cerrada la cola de voz para tareas reales mientras falte una de las comprobaciones.
+Actualizar el estado observado de ChatGPT, iniciar un sondeo acotado y confirmar que «estado de código» y «estado de consulta» generan tareas independientes. Preguntar por cada número en una sesión distinta. Registrar la latencia y el aislamiento antes de ampliar el piloto. La escritura autónoma en una conversación existente sigue fuera del canal de voz hasta validar identidad, propiedad y entrega.
 
-Para retomar usa el [README](../README.md) y la [guía operativa](OPERATIONS.md). La referencia exacta de cada entrega es su commit en Git. Conserva la evidencia de esta instalación fuera del repositorio.
+Para retomar usa el [README](../README.md) y la [guía operativa](OPERATIONS.md). Conserva la evidencia de esta instalación fuera del repositorio.

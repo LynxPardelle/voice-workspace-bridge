@@ -30,4 +30,6 @@ El monorepo utiliza npm workspaces, módulos ESM y TypeScript. El código se com
 
 Las comprobaciones de `packages/runtimes/codex` y `packages/runtimes/chatgpt` son independientes del despacho. El [ensayo de Codex](PROBE.md) reserva una clave en SQLite antes de crear un hilo nuevo. El adaptador de ChatGPT acepta evidencia de un cliente de Desktop autorizado. El futuro adaptador para escribir en conversaciones existentes deberá verificar la cuenta, la cuota, la política efectiva, el propietario activo y el destino exacto. Habrá que observar aceptación, inicio, solicitud de permiso, decisión y terminación con identificadores correlacionados. Si falta evidencia, conservar el trabajo pendiente de atención.
 
+El [piloto de lectura](../infra/pilot/README.md) comprueba un transporte más pequeño con una cola transaccional en DynamoDB y sondeo saliente desde una laptop. Solo acepta indicadores predefinidos de dos destinos. El usuario de la skill y su dispositivo se vinculan antes de aceptar solicitudes. La señal del host, el vencimiento y la propiedad de cada reserva se vuelven a comprobar antes de informar del resultado.
+
 La [propuesta remota](../infra/README.md) añade transporte saliente, una cola por host, control de permisos independiente y seguimiento de costos. Mantener credenciales administrativas fuera de los dispositivos de voz.

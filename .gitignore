@@ -28,3 +28,8 @@ screenshots/
 .vscode/
 .DS_Store
 *.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+.aws-sam/
+.ask/

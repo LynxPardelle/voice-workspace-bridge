@@ -1,0 +1,82 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "puente de trabajo",
+      "intents": [
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        {
+          "name": "HealthIntent",
+          "samples": [
+            "estado del puente",
+            "por el estado del puente",
+            "cómo está el puente",
+            "comprueba la conexión",
+            "que compruebe la conexión",
+            "está conectado el puente"
+          ]
+        },
+        {
+          "name": "CodexIntent",
+          "samples": [
+            "estado de código",
+            "estado de codex",
+            "cómo está codex",
+            "está disponible codex"
+          ]
+        },
+        {
+          "name": "ChatIntent",
+          "samples": [
+            "estado de consulta",
+            "estado de chat g p t",
+            "cómo está chat g p t",
+            "está disponible chat g p t"
+          ]
+        },
+        {
+          "name": "SubmitIntent",
+          "slots": [
+            { "name": "Product", "type": "ProductName" },
+            { "name": "Target", "type": "TargetName" },
+            { "name": "Task", "type": "TaskName" }
+          ],
+          "samples": [
+            "con {Product} en {Target} {Task}",
+            "usa {Product} en {Target} y {Task}"
+          ]
+        },
+        {
+          "name": "StatusIntent",
+          "slots": [{ "name": "Number", "type": "AMAZON.NUMBER" }],
+          "samples": ["cómo va la tarea {Number}", "estado de la tarea {Number}"]
+        }
+      ],
+      "types": [
+        {
+          "name": "ProductName",
+          "values": [
+            { "name": { "value": "codex" } },
+            { "name": { "value": "chat g p t", "synonyms": ["chatgpt"] } }
+          ]
+        },
+        {
+          "name": "TargetName",
+          "values": [
+            { "name": { "value": "código" } },
+            { "name": { "value": "consulta" } }
+          ]
+        },
+        {
+          "name": "TaskName",
+          "values": [
+            { "name": { "value": "resume los pendientes" } },
+            { "name": { "value": "resume el avance" } }
+          ]
+        }
+      ]
+    }
+  }
+}

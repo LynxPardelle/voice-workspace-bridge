@@ -1,0 +1,28 @@
+{
+  "manifest": {
+    "manifestVersion": "1.0",
+    "publishingInformation": {
+      "locales": {
+        "es-MX": {
+          "name": "Puente de trabajo",
+          "summary": "Consulta el estado de tu puente de trabajo en una instalación de desarrollo.",
+          "description": "Prueba la conexión del puente y consulta el estado de ChatGPT y Codex. Los encargos de demostración usan destinos ficticios.",
+          "examplePhrases": [
+            "Alexa, abre puente de trabajo",
+            "Alexa, pregunta a puente de trabajo por el estado del puente",
+            "Alexa, pide a puente de trabajo que compruebe la conexión"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": ["MX"],
+      "category": "PRODUCTIVITY"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": { "uri": "__LAMBDA_ARN__" },
+        "interfaces": []
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Costos de una instalación propia
 
+El [piloto de lectura de la versión 0.3.0](../infra/pilot/README.md) utiliza una tabla DynamoDB bajo demanda para la cola y una función Lambda con invocaciones directas. La prueba terminó con el trabajador detenido. No genera sondeo continuo en reposo. Pueden mantenerse costos de almacenamiento de registros y datos. Los valores siguientes no constituyen una medición ni un límite de facturación.
+
 **Escenario de planificación del 15 de diciembre de 2026, región us-east-1.** La base local funciona sin aprovisionar AWS. Este cálculo orienta la revisión del [piloto propuesto](../infra/README.md). Los valores están en USD por mes antes de impuestos, sin descontar promociones ni capa gratuita.
 
 | Operaciones diarias de referencia | 1 host | 5 hosts, volumen repartido | 5 hosts, volumen completo en cada uno |

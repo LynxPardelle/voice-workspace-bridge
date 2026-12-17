@@ -1,6 +1,8 @@
 # Propuesta de piloto AWS para revisión
 
-**Decisión pendiente.** Región propuesta `us-east-1`, una instalación, una laptop y un Echo en desarrollo. El [modelo de costos](../docs/COSTS.md) estima entre USD 1.16 y 2.49 al mes para ese alcance. Solo hay una calculadora local en este directorio. La infraestructura y la publicación de una skill comercial quedan fuera del arranque.
+**Piloto implementado en la versión 0.3.0.** Consulta [instalación, pruebas y retirada](pilot/README.md). La primera instalación ensayó AWS y la laptop con eventos sintéticos. Para esta fase se usa una sola tabla bajo demanda para consulta y cola en lugar de SQS. La skill sigue pendiente de validación con Amazon. El resto del documento describe la propuesta más amplia para varios hosts.
+
+**Propuesta de ampliación.** Región propuesta `us-east-1`, una instalación, una laptop y un Echo en desarrollo. El [modelo de costos](../docs/COSTS.md) estima entre USD 1.16 y 2.49 al mes para ese alcance. La calculadora corresponde a esa previsión. El piloto de lectura tiene recursos distintos. La publicación comercial se mantiene fuera de alcance.
 
 ## Flujo y recursos previstos
 

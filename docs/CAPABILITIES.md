@@ -1,6 +1,6 @@
 # Matriz de capacidades
 
-**Corte del 16 de diciembre de 2026.** Instalación de referencia en Windows 10 LTSC, paquete Desktop 26.1212.5555.0, Codex CLI 0.178.0-alpha.5, Node 24.23.0, npm 11.21.3 y puente 0.2.0. La versión del servicio ChatGPT en la nube no se expuso. Todas las filas corresponden a este corte y a esas versiones.
+**Corte del 16 de diciembre de 2026.** Instalación de referencia en Windows 10 LTSC, paquete Desktop 26.1212.5555.0, Codex CLI 0.178.0-alpha.5, Node 24.23.0, npm 11.21.3 y puente 0.3.0. La versión del servicio ChatGPT en la nube no se expuso. Todas las filas corresponden a este corte y a esas versiones.
 
 `supported` indica evidencia para la operación y superficie indicadas. `partial` señala límites de alcance. `unsupported` describe una función ausente en esa interfaz o versión del programa. `unverified` indica evidencia insuficiente. Una prueba en Desktop no concede esas herramientas a un proceso independiente. Se han omitido referencias privadas, contenido y marcadores.
 
@@ -41,8 +41,12 @@
 | --- | --- | --- |
 | Configuración, alta local, revocación y perfiles | supported | Pruebas con configuración ficticia, códigos de un uso, referencias inválidas, cuentas y límites de permisos |
 | Colas por host, aislamiento y recuperación | supported | Pruebas sobre SQLite real con dos hosts lógicos, dos dispositivos, reinicio, duplicados, reserva vencida, cambio de perfil y recibo simulado |
-| Alexa es-MX | partial | Intenciones, asociación, números por dispositivo, acuse y estado en eventos sintéticos. Sin autenticación del transporte ni reconocimiento de voz comprobado |
-| Dos computadoras físicas, dos Echo, acceso remoto y AWS | unverified | Sin despliegue, vinculación física ni mediciones de producción |
+| Piloto AWS en us-east-1 | supported | CloudFormation completó la pila. Se verificaron la función privada Python 3.13, la tabla bajo demanda con TTL activo, los dos roles y siete días de retención de logs. Sin URL de Lambda |
+| Transporte AWS a la laptop | supported | En el [ensayo IAM](../infra/pilot/README.md) se enviaron dos eventos sintéticos de consulta. El trabajador asumió un rol temporal, registró su señal y procesó exactamente dos trabajos. Lambda devolvió ambos resultados. Los reintentos conservaron los números, un dispositivo distinto fue rechazado y el vínculo temporal se revocó |
+| Consulta acotada de Codex | supported | Se comprobó el contenido de los dos turnos del ensayo real con una lectura independiente. Sin escribir, ejecutar comandos por voz o solicitar otro turno |
+| Estado de ChatGPT | partial | Desktop comprobó la identidad del chat y si estaba ocupado. El trabajador procesó el último estado mediante un registro con vigencia de 15 minutos. Sin consulta autónoma al historial ni respuesta de un turno nuevo |
+| Skill es-MX y Amazon Developer | partial | Modelo, manifiesto y activación de desarrollo preparados. ASK CLI 2.30.7 requirió configurar la cuenta de Amazon Developer. Sin confirmación de compilación, simulación oficial ni permiso del disparador en la pila |
+| Dos computadoras físicas, Echo y voz real | unverified | Se usó una laptop real con eventos de prueba. Sin verificación física, de idioma del dispositivo, reconocimiento ni latencia de extremo a extremo |
 
 ## Cómo repetir la aceptación
 
