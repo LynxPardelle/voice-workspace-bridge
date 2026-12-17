@@ -24,6 +24,46 @@ def check_changes(plan):
     require(not allowed)
 
 
+def check_permission(statements, arn, skill):
+    failure = "La política de Lambda no coincide con la vinculación prevista. Revisa los permisos."
+    if skill == "local-pilot":
+        require(statements == [], failure)
+        return
+    require(isinstance(statements, list) and len(statements) == 1, failure)
+    grant = statements[0]
+    require(grant.get("Effect") == "Allow" and grant.get("Resource") == arn and
+            grant.get("Action") == "lambda:InvokeFunction" and
+            grant.get("Principal") == {"Service": "alexa-appkit.amazon.com"}, failure)
+    condition = grant.get("Condition", {})
+    require(len(condition) == 1, failure)
+    operator, fields = next(iter(condition.items()))
+    require(operator in ("StringEquals", "StringLike") and isinstance(fields, dict)
+            and len(fields) == 1 and {k.lower(): v for k, v in fields.items()} ==
+            {"lambda:eventsourcetoken": skill}, failure)
+
+
+def check_function(config, skill):
+    # Verify the live resource as well as the declared CloudFormation template.
+    client = boto3.client("lambda", region_name=config["region"])
+    arn = config["lambdaArn"]
+    details = client.get_function_configuration(FunctionName=arn)
+    require(details["FunctionArn"] == arn and details["State"] == "Active" and
+            details["LastUpdateStatus"] == "Successful" and
+            details["Environment"]["Variables"] == {"TABLE": config["table"], "SKILL": skill},
+            "Revisa el estado de Lambda y sus destinos antes de continuar.")
+    try:
+        client.get_function_url_config(FunctionName=arn)
+    except client.exceptions.ResourceNotFoundException:
+        pass
+    else:
+        raise Stop("La función tiene una URL inesperada. Activación bloqueada.")
+    try:
+        statements = json.loads(client.get_policy(FunctionName=arn)["Policy"])["Statement"]
+    except client.exceptions.ResourceNotFoundException:
+        statements = []
+    check_permission(statements, arn, skill)
+
+
 def check_stack(config):
     validate(config)
     region, stack = config["region"], config["stack"]
@@ -38,6 +78,7 @@ def check_stack(config):
     params = {p["ParameterKey"]: p["ParameterValue"] for p in stack_data["Parameters"]}
     require(params["SkillId"] in ("local-pilot", config.get("skillId")),
             "La pila ya está vinculada a otra skill.")
+    check_function(config, params["SkillId"])
     return cf, stack_data["StackId"], params["SkillId"]
 
 
@@ -64,6 +105,7 @@ def attach(config):
 def activate(config_file):
     execute("prepare", config_file)
     check_stack(load(config_file))
+    print(execute("doctor", config_file))
     print(execute("create", config_file))
     attach(load(config_file))
     for action in ("build", "enable", "simulate"):
@@ -79,7 +121,7 @@ if __name__ == "__main__":
         if args.preflight:
             execute("prepare", args.config)
             check_stack(load(args.config))
-            print("Pila y plantillas verificadas. Sin escrituras.")
+            print("Pila, plantillas y configuración efectiva de Lambda verificadas. Sin escrituras.")
         else:
             activate(args.config)
     except Stop as error:

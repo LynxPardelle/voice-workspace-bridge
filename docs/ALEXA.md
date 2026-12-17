@@ -1,6 +1,12 @@
 # Alexa en español de México
 
-El [piloto de desarrollo](../infra/pilot/README.md) incorpora un [manifiesto](../infra/skill/skill.json), un [modelo es-MX](../infra/skill/interactionModels/custom/es-MX.json) y un receptor AWS de consultas de estado. Se verificó el recorrido privado por AWS con eventos de formato Alexa. La prueba con Amazon y el dispositivo físico sigue pendiente.
+El [piloto de desarrollo](../infra/pilot/README.md) incorpora un [manifiesto](../infra/skill/skill.json), un [modelo es-MX](../infra/skill/interactionModels/custom/es-MX.json) y un receptor AWS de consultas de estado. Se verificó el recorrido privado por AWS con eventos de formato Alexa. La sesión de Amazon se comprobó con una consulta autenticada. Faltan el acceso de desarrollador, la simulación oficial y la prueba con el dispositivo físico.
+
+## Primera prueba con la skill de desarrollo
+
+Después de habilitar la skill en la cuenta del Echo y comprobar la simulación, di «Alexa, abre puente de trabajo». En la primera apertura del dispositivo se espera un código para [vincular el Echo en la laptop](../infra/pilot/README.md#probar-y-detener). No compartas ese código en registros ni en el chat.
+
+Con el dispositivo vinculado y el trabajador en marcha, vuelve a abrir la skill y di «estado del puente». Usa «estado de código» para comprobar el hilo de prueba de Codex o «estado de consulta» para conocer el último estado observado de ChatGPT. Cada consulta de producto recibe un número propio. Pregunta «¿Cómo va la tarea uno?» con el número anunciado. Mientras la laptop está conectada y el trabajo sigue pendiente, la respuesta invita a preguntar de nuevo. Si se cierra la sesión, abre la skill y usa el mismo número desde el mismo Echo.
 
 ## Modelo de la demostración local
 

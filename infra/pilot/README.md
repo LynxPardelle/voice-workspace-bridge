@@ -4,7 +4,7 @@ Este piloto permite consultar dos destinos de prueba desde un dispositivo autori
 
 ## Qué puede salir de la laptop
 
-Solo se devuelven estados de una lista cerrada. Codex comprueba los dos turnos del [ensayo registrado](../../docs/PROBE.md) mediante una lectura independiente. ChatGPT devuelve el último estado de una conversación de prueba obtenido por un cliente autorizado de Desktop. Una lectura de más de 15 minutos carece de vigencia para una nueva consulta. Una tarea anterior conserva un resultado histórico. El estado de pendientes de ChatGPT se refiere exclusivamente a la bandeja local del destino. Los pendientes de Codex devuelven «no disponible». El piloto no crea turnos, toma dictado, lee conversaciones en voz alta, cambia de cuenta ni concede permisos.
+Solo se devuelven estados de una lista cerrada. Codex comprueba los dos turnos del [ensayo registrado](../../docs/PROBE.md) mediante una lectura independiente. ChatGPT devuelve el último estado de una conversación de prueba obtenido por un cliente autorizado de Desktop. La lectura vence a los 15 minutos desde la observación en Desktop. Consultar una tarea histórica o repetirla no extiende ese plazo. El estado de pendientes de ChatGPT se refiere exclusivamente a la bandeja local del destino. Los pendientes de Codex devuelven «no disponible». El piloto no crea turnos, toma dictado, lee conversaciones en voz alta, cambia de cuenta ni concede permisos.
 
 La skill solo acepta lanzamientos y consultas controladas. Los eventos incluyen identificadores de Amazon que Lambda reduce a una huella de skill, usuario y dispositivo. El trabajador no recibe esa identidad en el proceso Node. No se guardan audios, textos de conversación ni tokens de los productos en AWS. Un código oído en el dispositivo permite proponer una vinculación. Solo un operador autenticado de la instalación puede confirmarla. El dispositivo identifica una asociación, nunca a la persona que habla.
 
@@ -29,7 +29,7 @@ Una pila por instalación y host de prueba, con una Lambda Python 3.13 de 256 MB
 
 Se eligió una cola en la misma tabla para registrar en una transacción la tarea, su número por dispositivo y el trabajo pendiente. La repetición del ID recupera el resultado original. La cola y las referencias de trabajo caducan en 24 horas. El plazo de ejecución es de 15 minutos, la reserva exclusiva de 75 segundos y el código de vinculación de 5 minutos. El TTL de DynamoDB puede eliminar las filas con retraso. El código verifica la vigencia al leer. Los contadores y vínculos de los dispositivos permanecen hasta su baja o la retirada del piloto. La baja permanente bloquea el mismo vínculo. Una interrupción puede repetir una lectura después de vencer la reserva. No hay escrituras a las conversaciones en este flujo.
 
-El trabajador usa STS para obtener permisos temporales sobre la partición del piloto. La sesión puede durar una hora y el sondeo dura entre 1 y 3000 segundos por ejecución. Por defecto consulta cada 10 segundos y actualiza su señal una vez por minuto. La disponibilidad se considera reciente durante 90 segundos. Esta versión atiende un único host real por pila. El núcleo de demostración sigue probando varios hosts lógicos y otros canales.
+El trabajador usa STS para obtener permisos temporales sobre la partición del piloto. La sesión puede durar una hora y el sondeo dura entre 1 y 3000 segundos por ejecución. Por defecto consulta cada 10 segundos y actualiza su señal una vez por minuto. La disponibilidad se considera reciente durante 90 segundos. Se consulta una página de hasta diez filas por ciclo. Si quedan páginas, el siguiente ciclo continúa desde el cursor. Así los trabajos de dispositivos revocados no bloquean a los demás. El cursor vuelve al principio al agotar la cola o reiniciar el proceso. Esta versión atiende un único host real por pila. El núcleo de demostración sigue probando varios hosts lógicos y otros canales.
 
 La tabla limita su rendimiento bajo demanda a 20 unidades de lectura y 20 de escritura por segundo. Esto no equivale a un tope de gasto. El transporte consume solicitudes de DynamoDB, invocaciones y tiempo de Lambda, almacenamiento y logs. El sondeo de 20 minutos implica unas 120 consultas y 20 señales en reposo. El escenario de [costos](../../docs/COSTS.md) es una previsión de una arquitectura más amplia. Revisa [DynamoDB](https://aws.amazon.com/dynamodb/pricing/on-demand/), [Lambda](https://aws.amazon.com/lambda/pricing/) y [CloudWatch](https://aws.amazon.com/cloudwatch/pricing/) en tu región. No se crean alarmas de facturación ni suscripciones de correo automáticamente.
 
@@ -85,16 +85,24 @@ $worker = Join-Path $p 'worker.local.json'
 & $py infra/pilot/activate.py --config $skill --preflight
 ```
 
-Sustituye `example-check` por la clave de un ensayo de Codex ya completado. La opción `--preflight` solo compara la plantilla, la configuración local y la pila. Antes de habilitar Alexa, `& $py infra/pilot/smoke.py --directory $p` ejecuta una prueba en AWS con un dispositivo sintético, un vínculo temporal y lecturas reales. Exige una lectura reciente de ChatGPT en reposo. Desvincula el dispositivo de prueba al finalizar. No se puede usar con una skill vinculada.
+Sustituye `example-check` por la clave de un ensayo de Codex ya completado. La opción `--preflight` compara la plantilla, la configuración local y la pila. También lee la configuración de Lambda, su política y la presencia de una URL mediante `GetFunctionConfiguration`, `GetPolicy` y `GetFunctionUrlConfig`. Si hay una URL de función o un permiso ajeno al piloto, detiene la activación. Antes de habilitar Alexa, `& $py infra/pilot/smoke.py --directory $p` ejecuta una prueba en AWS con un dispositivo sintético, un vínculo temporal y lecturas reales. Exige una lectura reciente de ChatGPT en reposo. Desvincula el dispositivo de prueba al finalizar. No se puede usar con una skill vinculada.
 
-Para registrar la skill, usa una cuenta de Amazon Developer que corresponda a tu Echo en español de México. Verifica sus permisos en la interfaz oficial de Amazon. No copies códigos de autorización al chat, a archivos públicos o a los registros del proyecto.
+Para registrar la skill, usa una [cuenta de Amazon Developer](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/create-developer-account.html) que corresponda a tu Echo en español de México. Verifica sus permisos en la interfaz oficial de Amazon. No copies códigos de autorización al chat, a archivos públicos o a los registros del proyecto.
 
 ```powershell
 & $ask configure --profile vwb
+& $py infra/pilot/skill.py doctor --config $skill
+```
+
+Si ya existe el perfil, empieza por `doctor`. Solo consulta las cuentas y el acceso de lectura al catálogo. Si la sesión es válida y la lista de cuentas está vacía, completa el registro en el [portal de Amazon](https://developer.amazon.com/dashboard) o solicita acceso a la cuenta correcta. Si ya aparece la cuenta pero el perfil se creó sin identificador de desarrollador, vuelve a configurar exclusivamente ese perfil y repite el diagnóstico. Este paso no demuestra permiso de creación.
+
+Con el acceso y el destino verificados, ejecuta la activación.
+
+```powershell
 & $py infra/pilot/activate.py --config $skill
 ```
 
-La segunda orden crea o comprueba la skill de desarrollo, conserva su ID en privado y vincula el permiso de Lambda solo a esa skill. El cambio de CloudFormation debe limitarse a la función y al permiso de invocación. Se comprueba el modelo, se solicita la habilitación en desarrollo y se intenta abrir la skill en el simulador. Si la creación pierde el acuse, un archivo privado de reserva impide crear otra skill. Comprueba el ID en el portal antes de continuar. No se envía a certificación ni se publica. Cada fase de SMAPI se puede revisar con `skill.py` y `--help`.
+La activación repite el diagnóstico, crea o comprueba la skill de desarrollo, conserva su ID en privado y espera la confirmación del manifiesto. Una espera agotada después de guardar el ID permite reanudar con el mismo archivo. El permiso de Lambda se limita a [esa única skill](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html). El cambio de CloudFormation debe limitarse a la función y al permiso de invocación. Se vuelve a leer la política de la función, se comprueba el modelo, se solicita la habilitación en desarrollo y se intenta abrir la skill en el [simulador de Amazon](https://developer.amazon.com/en-US/docs/alexa/smapi/skill-simulation-api.html). La verificación exige un lanzamiento de la skill correcta en es-MX y la respuesta esperada del receptor. Si la creación pierde el acuse, un archivo privado de reserva impide crear otra skill. Comprueba el ID en el portal antes de continuar. No se envía a certificación ni se publica. Cada fase de SMAPI se puede revisar con `skill.py` y `--help`.
 
 ## Probar y detener
 
@@ -102,5 +110,7 @@ La segunda orden crea o comprueba la skill de desarrollo, conserva su ID en priv
 2. Inicia el trabajador con `& $py infra/pilot/worker.py --config $worker --seconds 1200`. Para un solo ciclo usa `--once`. Para detenerlo antes de tiempo pulsa Ctrl+C.
 3. Abre la skill y di «estado del puente», «estado de código» o «estado de consulta». Ante el acuse pregunta «¿Cómo va la tarea uno?» usando el número devuelto. Distingue una lectura de Codex del último estado observado en ChatGPT.
 4. Para revocar el dispositivo usa `& $py infra/pilot/link.py revoke --alias sala --config $skill`. La asociación queda deshabilitada. El alias es local y privado.
+
+Usa un directorio privado en un volumen compatible con enlaces físicos, como NTFS. Si se pierde la confirmación del vínculo, repite `pair` con el mismo alias. El comprobante local permite verificar la transacción original o pedir un código nuevo del mismo dispositivo si la escritura no se completó. Un alias antiguo sin comprobante requiere revisión. No reemplaces su archivo para forzar el alta.
 
 Al retirar la instalación, detén el trabajador, deshabilita las pruebas de la skill y comprueba sus vínculos. Conserva solo la evidencia autorizada. Revisa los recursos con `aws cloudformation list-stack-resources --stack-name $stack --region $region`. Si has aprobado la eliminación de sus datos, retira exclusivamente esa pila con `aws cloudformation delete-stack --stack-name $stack --region $region` y espera con `aws cloudformation wait stack-delete-complete --stack-name $stack --region $region`. Revisa el portal, los logs y la facturación posterior. La skill de Amazon y los archivos privados se gestionan aparte.

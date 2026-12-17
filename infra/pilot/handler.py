@@ -5,7 +5,8 @@ import os
 import re
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import datetime
+from decimal import Decimal
 
 import boto3
 from botocore.exceptions import ClientError
@@ -25,10 +26,10 @@ RESULTS = {
 }
 
 
-def say(message, listen=False):
+def say(message, listen=False, reprompt=HELP):
     response = {"outputSpeech": {"type": "PlainText", "text": message}, "shouldEndSession": not listen}
     if listen:
-        response["reprompt"] = {"outputSpeech": {"type": "PlainText", "text": HELP}}
+        response["reprompt"] = {"outputSpeech": {"type": "PlainText", "text": reprompt}}
     return {"version": "1.0", "response": response}
 
 
@@ -120,7 +121,8 @@ def enqueue(table, binding, request_id, product, task, now):
             or old.get("expires", 0) <= now):
         return say(DENIED)
     number = int(old["number"])
-    return say(f"Recibí la tarea {number}. Pregunta cómo va la tarea {number}.", True)
+    prompt = f"Pregunta cómo va la tarea {number}."
+    return say(f"Recibí la tarea {number}. {prompt}", True, prompt)
 
 
 def online(table, now):
@@ -140,14 +142,23 @@ def lookup(table, binding, number, now):
         return missing
     if job["phase"] == "done":
         result = job.get("result")
-        if result in ("chatgpt_idle", "chatgpt_active") and now - job.get("finished", 0) > 900:
-            result = "chatgpt_stale"
+        if result in ("chatgpt_idle", "chatgpt_active"):
+            observed = job.get("finished")
+            if (type(observed) not in (int, Decimal) or not 0 < observed <= now or
+                    int(observed) != observed or job.get("product") != "chatgpt"):
+                result = "unavailable"
+            elif now - observed > 900:
+                result = "chatgpt_stale"
+        if result == "codex_verified" and job.get("product") != "codex":
+            result = "unavailable"
         return say(RESULTS.get(result, RESULTS["unavailable"]))
     if job["deadline"] <= now or job["phase"] == "expired":
         return say("La tarea venció.")
     if not online(table, now):
-        return say("La laptop no ha enviado una señal reciente. La consulta sigue pendiente.")
-    return say("La consulta sigue en curso. Vuelve a preguntar en unos segundos.")
+        return say("La laptop no ha enviado una señal reciente. La consulta sigue pendiente. "
+                   f"Más tarde abre puente de trabajo y pregunta cómo va la tarea {number}.")
+    prompt = f"Pregunta cómo va la tarea {number}."
+    return say(f"La tarea {number} sigue en curso. Espera unos segundos y vuelve a preguntar.", True, prompt)
 
 
 def dispatch(event, table, skill, now):
@@ -169,8 +180,14 @@ def dispatch(event, table, skill, now):
         return say("La laptop envió una señal hace menos de dos minutos." if online(table, now)
                    else "El puente está disponible, pero falta una señal reciente de la laptop.")
     if name == "StatusIntent":
-        return lookup(table, binding, intent["slots"]["Number"]["value"], now)
-    command = parse(intent)
+        number = intent.get("slots", {}).get("Number", {}).get("value")
+        if not isinstance(number, str) or not re.fullmatch("[1-9][0-9]{0,5}", number):
+            return say("Dime cómo va la tarea y el número que recibiste.", True)
+        return lookup(table, binding, number, now)
+    try:
+        command = parse(intent)
+    except (KeyError, AttributeError, TypeError):
+        command = None
     if not command:
         return say(HELP, True)
     return enqueue(table, binding, req["requestId"], *command, now)

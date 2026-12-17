@@ -42,7 +42,12 @@ def exercise(directory):
                              "intent": {"name": name, "slots": {"Number": {"value": number}}}}}
         reply = client.invoke(FunctionName=arn, Payload=json.dumps(event).encode())
         require("FunctionError" not in reply, "invocation")
-        return json.loads(reply["Payload"].read())["response"]["outputSpeech"]["text"]
+        response = json.loads(reply["Payload"].read())["response"]
+        speech = response["outputSpeech"]["text"]
+        if name == "StatusIntent" and "en curso" in speech:
+            require(response.get("shouldEndSession") is False and
+                    ("tarea " + number) in response["reprompt"]["outputSpeech"]["text"], "reprompt")
+        return speech
 
     require(invoke("HealthIntent") == DENIED, "unlinked")
     code = "".join(re.findall("[0-9]", invoke()))
@@ -61,7 +66,7 @@ def exercise(directory):
             require(match and answer == invoke(name, rid), "durable_duplicate")
             number = match.group(1)
             require(invoke("StatusIntent", device="other", number=number) == DENIED, "device")
-            require("curso" in invoke("StatusIntent", number=number), "queued")
+            require("en curso" in invoke("StatusIntent", number=number), "queued")
             tasks[number] = result
         require(len(tasks) == 2, "independent_jobs")
         worker.poll()
@@ -75,7 +80,7 @@ def exercise(directory):
     require(invoke("HealthIntent") == DENIED, "revoked")
     print(json.dumps({"transport": "iam", "voice": "synthetic", "jobs": worker.counts["done"],
                       "codex": "verified_readback", "chatgpt": "desktop_snapshot",
-                      "duplicates": "deduplicated", "otherDevice": "denied", "binding": "revoked"}))
+                      "reprompt": "verified", "duplicates": "deduplicated", "otherDevice": "denied", "binding": "revoked"}))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Matriz de capacidades
 
-**Corte del 16 de diciembre de 2026.** Instalación de referencia en Windows 10 LTSC, paquete Desktop 26.1212.5555.0, Codex CLI 0.178.0-alpha.5, Node 24.23.0, npm 11.21.3 y puente 0.3.0. La versión del servicio ChatGPT en la nube no se expuso. Todas las filas corresponden a este corte y a esas versiones.
+**Corte del 16 de diciembre de 2026.** Instalación de referencia en Windows 10 LTSC, paquete Desktop 26.1212.5555.0, Codex CLI 0.178.0-alpha.5, Node 24.23.0, npm 11.21.3 y puente 0.3.1. La versión del servicio ChatGPT en la nube no se expuso. Todas las filas corresponden a este corte y a esas versiones.
 
 `supported` indica evidencia para la operación y superficie indicadas. `partial` señala límites de alcance. `unsupported` describe una función ausente en esa interfaz o versión del programa. `unverified` indica evidencia insuficiente. Una prueba en Desktop no concede esas herramientas a un proceso independiente. Se han omitido referencias privadas, contenido y marcadores.
 
@@ -44,8 +44,11 @@
 | Piloto AWS en us-east-1 | supported | CloudFormation completó la pila. Se verificaron la función privada Python 3.13, la tabla bajo demanda con TTL activo, los dos roles y siete días de retención de logs. Sin URL de Lambda |
 | Transporte AWS a la laptop | supported | En el [ensayo IAM](../infra/pilot/README.md) se enviaron dos eventos sintéticos de consulta. El trabajador asumió un rol temporal, registró su señal y procesó exactamente dos trabajos. Lambda devolvió ambos resultados. Los reintentos conservaron los números, un dispositivo distinto fue rechazado y el vínculo temporal se revocó |
 | Consulta acotada de Codex | supported | Se comprobó el contenido de los dos turnos del ensayo real con una lectura independiente. Sin escribir, ejecutar comandos por voz o solicitar otro turno |
-| Estado de ChatGPT | partial | Desktop comprobó la identidad del chat y si estaba ocupado. El trabajador procesó el último estado mediante un registro con vigencia de 15 minutos. Sin consulta autónoma al historial ni respuesta de un turno nuevo |
-| Skill es-MX y Amazon Developer | partial | Modelo, manifiesto y activación de desarrollo preparados. ASK CLI 2.30.7 requirió configurar la cuenta de Amazon Developer. Sin confirmación de compilación, simulación oficial ni permiso del disparador en la pila |
+| Estado de ChatGPT | partial | Desktop comprobó la identidad del chat y si estaba ocupado. El trabajador procesó el último estado. El límite de 15 minutos se cuenta desde la lectura inicial. Una prueba con reloj controlado confirmó que consultar al segundo 899 no renueva la vigencia. Sin consulta autónoma al historial ni respuesta de un turno nuevo |
+| Sesión de Amazon y acceso de desarrollador | partial | ASK CLI 2.30.7 completó la autenticación. `get-vendor-list` devolvió HTTP 200 sin cuentas de desarrollador. El portal solicitó el registro. El perfil carece de la asociación necesaria para consultar el catálogo |
+| Skill es-MX y simulación de Amazon | unverified | Modelo y manifiesto preparados. El verificador exige identidad de skill, apertura en es-MX y respuesta esperada. Se probaron respuestas ficticias. Quedan pendientes el registro, el permiso de Lambda, la compilación y el simulador oficial |
+| Verificación de la función del piloto | partial | AWS confirmó la actualización del código sin reemplazo. La lectura de configuración y permisos confirmó el modo privado, sin URL ni disparador. El rechazo de permisos adicionales o sin restricción a una skill se probó localmente |
+| Seguimiento por número y recuperación | partial | El recorrido IAM comprobó que una tarea en curso devuelve una indicación con su número y mantiene la sesión abierta. Los ensayos locales cubren la recuperación de un vínculo sin repetir la escritura y el avance de la cola ante una página de tareas revocadas |
 | Dos computadoras físicas, Echo y voz real | unverified | Se usó una laptop real con eventos de prueba. Sin verificación física, de idioma del dispositivo, reconocimiento ni latencia de extremo a extremo |
 
 ## Cómo repetir la aceptación

@@ -22,7 +22,7 @@ PATTERNS = {
 }
 PROGRESS = {
     "codex": {"codex_verified"},
-    "chatgpt": {"chatgpt_idle", "chatgpt_active", "chatgpt_stale"},
+    "chatgpt": {"chatgpt_stale"},
 }
 
 
@@ -86,6 +86,17 @@ def epoch(value):
     return type(value) in (int, Decimal) and 0 < value < 10**11 and value == int(value)
 
 
+def validated_result(raw, product, task, now):
+    """El estado de Desktop conserva su hora de observación incluso al repetir la consulta."""
+    if product == "chatgpt" and task == "progress" and isinstance(raw, dict):
+        observed = raw.get("observedAt")
+        if (raw.keys() == {"status", "observedAt"} and raw["status"] in ("chatgpt_idle", "chatgpt_active")
+                and type(observed) is int and epoch(observed) and 0 <= now - observed <= 900):
+            return raw["status"], observed
+    allowed = PROGRESS[product] if task == "progress" else {"has_pending", "none_pending"}
+    return (raw if isinstance(raw, str) and raw in allowed else "unavailable"), now
+
+
 def key(sk):
     return {"pk": PARTITION, "sk": sk}
 
@@ -107,6 +118,7 @@ class Worker:
         self.clock = clock
         self.reader = reader
         self.seen = None
+        self.cursor = None
         self.counts = dict(polls=0, done=0, expired=0, cleaned=0, skipped=0, errors=0)
 
     def heartbeat(self):
@@ -132,7 +144,7 @@ class Worker:
             "expires" not in entry or (epoch(expiry) and expiry > int(self.clock()))
         )
 
-    def transition(self, job, owner, now, result=None):
+    def transition(self, job, owner, now, outcome=None):
         # El chequeo de la asociación participa en la misma transacción que el cambio.
         names = {"#" + k: k for k in
                  ("phase", "binding", "product", "task", "expires", "deadline", "owner", "lease")}
@@ -141,15 +153,16 @@ class Worker:
         condition = ("#binding = :binding AND #product = :product AND #task = :task AND "
                      "#expires = :expires AND #deadline = :deadline AND "
                      "#expires > :now AND #deadline > :now AND ")
-        if result is None:
+        if outcome is None:
             values.update({":queued": "queued", ":lease": now + 75})
             condition += "(#phase = :queued OR (#phase = :running AND #lease <= :now))"
             update = "SET #phase = :running, #owner = :owner, #lease = :lease"
         else:
             names.update({"#result": "result", "#finished": "finished"})
-            values.update({":done": "done", ":result": result})
+            result, finished = outcome
+            values.update({":done": "done", ":result": result, ":finished": finished})
             condition += "#phase = :running AND #owner = :owner AND #lease > :now"
-            update = "SET #phase = :done, #result = :result, #finished = :now REMOVE #owner, #lease"
+            update = "SET #phase = :done, #result = :result, #finished = :finished REMOVE #owner, #lease"
         self.table.meta.client.transact_write_items(TransactItems=[
             {"ConditionCheck": {
                 "TableName": self.table.name, "Key": key(job["binding"]),
@@ -220,31 +233,31 @@ class Worker:
         if remaining <= 0:
             return "skipped"
         raw = self.reader(self.config, product, task, min(45, remaining))
-        allowed = PROGRESS[product] if task == "progress" else {"has_pending", "none_pending"}
-        result = raw if isinstance(raw, str) and raw in allowed else "unavailable"
         if not self.active(binding):
             return "skipped"
         now = int(self.clock())
         if now + 1 >= end:
             return "skipped"
-        self.transition(job, owner, now, result)
+        self.transition(job, owner, now, validated_result(raw, product, task, now))
         self.cleanup(item)
         return "done"
 
     def poll(self, stop_at=None):
         self.heartbeat()
+        # Una página por ciclo, aunque las primeras filas pertenezcan a vínculos revocados.
+        start = {"ExclusiveStartKey": self.cursor} if self.cursor else {}
         rows = self.table.query(
             KeyConditionExpression="#pk = :pk AND begins_with(#sk, :prefix)",
             ProjectionExpression="#pk, #sk, #job, #binding, #exp",
             ExpressionAttributeNames={"#pk": "pk", "#sk": "sk", "#job": "job",
                                       "#binding": "binding", "#exp": "expires"},
             ExpressionAttributeValues={":pk": PARTITION, ":prefix": "Q#"},
-            ScanIndexForward=True, ConsistentRead=True, Limit=10,
+            ScanIndexForward=True, ConsistentRead=True, Limit=10, **start,
         )
         self.counts["polls"] += 1
         for item in rows.get("Items", []):
             if stop_at is not None and time.monotonic() >= stop_at:
-                break
+                return
             self.heartbeat()
             try:
                 outcome = self.process(item)
@@ -253,6 +266,8 @@ class Worker:
                     raise
                 outcome = "skipped"
             self.counts[outcome] += 1
+        # Solo se avanza tras consumir la página. Al agotar la cola, volver al inicio.
+        self.cursor = rows.get("LastEvaluatedKey") or None
 
 
 def main(argv=None):

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,6 +46,32 @@ test("Desktop stores only a binding digest, state and fresh timestamp with stric
   assert.equal(attestDesktop({ ...observation, observedAt: now }), true);
   assert.equal(attestDesktop({ ...observation, observedAt: now - 100 }), false);
   assert.equal(await pilotStatus(request), "chatgpt_active");
+});
+
+test("worker output retains the original observation in seconds across voice requests", async t => {
+  const { db, request, observation } = fixture(t);
+  const read = () => JSON.parse(execFileSync(process.execPath, ["packages/runtimes/pilot/run.mjs"], {
+    input: JSON.stringify(request), encoding: "utf8",
+  }));
+  assert.equal(read(), "unavailable");
+  observation.observedAt -= 800_000;
+  for (const state of ["idle", "active"]) {
+    observation.listing.status = observation.thread.status.type = state;
+    observation.observedAt += 1_000;
+    assert.equal(attestDesktop(observation), true);
+    const status = `chatgpt_${state}`;
+    assert.equal(await pilotStatus(request), status);
+    const expected = { status, observedAt: Math.floor(observation.observedAt / 1000) };
+    assert.deepEqual(read(), expected);
+    assert.deepEqual(read(), expected);
+  }
+  const change = db.prepare("UPDATE pilot_desktop SET observed=?");
+  change.run(Date.now() - 901_000);
+  assert.equal(read(), "chatgpt_stale");
+  change.run(Date.now() + 60_000);
+  assert.equal(read(), "unavailable");
+  request.task = "pending";
+  assert.equal(read(), "none_pending");
 });
 
 test("Desktop rejects cross-product, cross-project, inconsistent and untrusted readings", async t => {

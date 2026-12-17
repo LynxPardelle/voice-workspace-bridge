@@ -69,12 +69,66 @@ class WorkerTests(unittest.TestCase):
         claim, finish = (call.kwargs["TransactItems"][1]["Update"] for call in self.tx.call_args_list)
         self.assertIn("#lease <= :now", claim["ConditionExpression"])
         self.assertIn("#owner = :owner AND #lease > :now", finish["ConditionExpression"])
-        self.assertIn("#finished = :now", finish["UpdateExpression"])
+        self.assertIn("#finished = :finished", finish["UpdateExpression"])
+        self.assertEqual(finish["ExpressionAttributeValues"][":finished"], NOW)
         self.assertEqual(claim["ExpressionAttributeValues"][":lease"], NOW + 75)
         self.assertEqual(claim["ExpressionAttributeValues"][":owner"], finish["ExpressionAttributeValues"][":owner"])
         self.assertEqual(finish["ExpressionAttributeValues"][":result"], "codex_verified")
         self.assertEqual(self.table.delete_item.call_args.kwargs["Key"], worker.key(QUEUE))
         self.assertEqual(self.service.counts["done"], 1)
+
+    def test_one_page_per_poll_passes_ten_revoked_jobs_then_wraps(self):
+        revoked = "B#" + "c" * 64
+        blocked = []
+        records = {revoked: {"enabled": False}}
+        for index in range(10):
+            token = f"{index:064x}"
+            job = "J#" + token
+            blocked.append({**self.queue, "sk": f"Q#{NOW:013d}#{token}", "job": job, "binding": revoked})
+            records[job] = {**self.job, "sk": job, "binding": revoked}
+
+        def read_record(**params):
+            sk = params["Key"]["sk"]
+            return {"Item": records[sk]} if sk in records else self.get(**params)
+
+        self.table.get_item.side_effect = read_record
+        cursor = worker.key(blocked[-1]["sk"])
+        self.table.query.side_effect = [
+            {"Items": blocked, "LastEvaluatedKey": cursor},
+            {"Items": [self.queue]},
+            {"Items": []},
+        ]
+        self.service.poll()
+        self.assertEqual(self.service.counts["skipped"], 10)
+        self.table.query.assert_called_once()
+        self.assertNotIn("ExclusiveStartKey", self.table.query.call_args.kwargs)
+        self.read.assert_not_called()
+        self.service.poll()
+        self.assertEqual(self.table.query.call_args.kwargs["ExclusiveStartKey"], cursor)
+        self.assertEqual(self.service.counts["done"], 1)
+        self.read.assert_called_once()
+        self.service.poll()
+        self.assertNotIn("ExclusiveStartKey", self.table.query.call_args.kwargs)
+        self.assertEqual(self.table.query.call_count, 3)
+        self.assertEqual(self.service.counts["polls"], 3)
+
+    def test_interrupted_page_does_not_advance_cursor(self):
+        self.table.query.return_value = {"Items": [self.queue], "LastEvaluatedKey": worker.key(QUEUE)}
+        self.service.poll(stop_at=0)
+        self.read.assert_not_called()
+        self.service.poll()
+        self.assertNotIn("ExclusiveStartKey", self.table.query.call_args.kwargs)
+        self.read.assert_called_once()
+
+    def test_once_stops_even_when_more_pages_exist(self):
+        self.table.query.return_value = {"Items": [], "LastEvaluatedKey": worker.key(QUEUE)}
+        output = io.StringIO()
+        with patch.object(worker, "connect", return_value=self.table), \
+                patch.object(worker, "load_config", return_value=CONFIG), redirect_stdout(output):
+            self.assertEqual(worker.main(["--config", "test", "--once"]), 0)
+        self.table.query.assert_called_once()
+        self.assertEqual(json.loads(output.getvalue())["polls"], 1)
+        self.assertNotIn(QUEUE, output.getvalue())
 
     def test_no_foreign_queue_or_binding_can_select_the_runtime(self):
         bad = [
@@ -166,7 +220,11 @@ class WorkerTests(unittest.TestCase):
     def test_only_allowed_status_codes_cross_the_boundary(self):
         for product, task, value, expected in (
             ("codex", "progress", "chatgpt_idle", "unavailable"),
-            ("chatgpt", "progress", "chatgpt_active", "chatgpt_active"),
+            ("chatgpt", "progress", "chatgpt_active", "unavailable"),
+            ("chatgpt", "progress", "chatgpt_stale", "chatgpt_stale"),
+            ("chatgpt", "progress", {"status": "chatgpt_active", "observedAt": NOW}, "chatgpt_active"),
+            ("codex", "progress", {"status": "chatgpt_idle", "observedAt": NOW}, "unavailable"),
+            ("chatgpt", "pending", {"status": "chatgpt_active", "observedAt": NOW}, "unavailable"),
             ("chatgpt", "progress", "codex_verified", "unavailable"),
             ("chatgpt", "pending", "none_pending", "none_pending"),
             ("chatgpt", "pending", {"private": True}, "unavailable"),
@@ -177,6 +235,35 @@ class WorkerTests(unittest.TestCase):
             self.service.poll()
             update = self.tx.call_args.kwargs["TransactItems"][1]["Update"]
             self.assertEqual(update["ExpressionAttributeValues"][":result"], expected)
+
+    def test_desktop_age_does_not_restart_at_completion_or_replay(self):
+        self.job.update(product="chatgpt")
+        observed = NOW - 899
+        for state in ("chatgpt_idle", "chatgpt_active"):
+            self.read.return_value = {"status": state, "observedAt": observed}
+            for self.now in (NOW, NOW + 1, NOW + 2):
+                self.service.poll()
+                check, update = self.tx.call_args.kwargs["TransactItems"]
+                values = update["Update"]["ExpressionAttributeValues"]
+                self.assertEqual(check["ConditionCheck"]["ExpressionAttributeValues"][":now"], self.now)
+                self.assertEqual(values[":now"], self.now)
+                if self.now - observed <= 900:
+                    self.assertEqual(values[":result"], state)
+                    self.assertEqual(values[":finished"], observed)
+                else:
+                    self.assertEqual(values[":result"], "unavailable")
+
+    def test_incomplete_or_invalid_desktop_reading_fails_closed(self):
+        self.job.update(product="chatgpt")
+        state = {"status": "chatgpt_idle"}
+        for value in (state, {"observedAt": NOW}, {**state, "observedAt": NOW, "extra": "private"},
+                      *({**state, "observedAt": t} for t in (None, True, str(NOW), float(NOW),
+                                                           NOW * 1000, NOW + 1, NOW - 901))):
+            with self.subTest(value=value):
+                self.read.return_value = value
+                self.service.poll()
+                update = self.tx.call_args.kwargs["TransactItems"][1]["Update"]
+                self.assertEqual(update["ExpressionAttributeValues"][":result"], "unavailable")
 
     def test_node_receives_only_local_references_via_stdin(self):
         with patch.dict(os.environ, {"AWS_PROFILE": "test", "aws_region": "test", "AWS_SESSION_TOKEN": "test",

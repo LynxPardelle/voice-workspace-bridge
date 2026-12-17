@@ -78,7 +78,13 @@ function pending(db, { desk, chat, installationId }) {
   return row ? "has_pending" : "none_pending";
 }
 
-export async function pilotStatus({ home, product, task, probeRequest, host, target, device } = {}) {
+export async function pilotStatus(input) {
+  const result = await workerStatus(input);
+  return typeof result === "string" ? result : result.status;
+}
+
+// Keep the original time and status from a single SQLite snapshot for the voice worker.
+export async function workerStatus({ home, product, task, probeRequest, host, target, device } = {}) {
   let db;
   try {
     if (!host || !["codex", "chatgpt"].includes(product) || !["progress", "pending"].includes(task)) {
@@ -103,7 +109,7 @@ export async function pilotStatus({ home, product, task, probeRequest, host, tar
     const age = Date.now() - row.observed;
     if (age < 0) return "unavailable";
     if (age > ttl) return "chatgpt_stale";
-    return row.state === "idle" ? "chatgpt_idle" : "chatgpt_active";
+    return { status: `chatgpt_${row.state}`, observedAt: Math.floor(row.observed / 1000) };
   } catch {
     return "unavailable";
   } finally {

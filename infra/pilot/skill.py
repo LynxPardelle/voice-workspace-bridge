@@ -8,15 +8,17 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "infra" / "skill"
 LOCALE = "es-MX"
 NAME = "Puente de trabajo"
 STAGE = ("--stage", "development")
+AUTH_FAILURE = "ASK no pudo autorizar la operación. Revisa la sesión y los permisos del perfil."
 SKILL_ID = r"amzn1\.ask\.skill\.[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 COMMANDS = {
-    "list-skills-for-vendor", "create-skill-for-vendor", "get-skill-manifest",
+    "get-vendor-list", "list-skills-for-vendor", "create-skill-for-vendor", "get-skill-manifest",
     "get-skill-status", "set-interaction-model", "get-interaction-model",
     "simulate-skill", "get-skill-simulation", "set-skill-enablement",
 }
@@ -68,6 +70,21 @@ def templates(arn):
     return manifest, model
 
 
+def ask_failure(result):
+    # Match fixed CLI/SDK errors in memory only. Never echo the raw output.
+    message = (result.stderr or b"").lower() + b"\n" + (result.stdout or b"").lower()
+    if b"required parameter vendorid was null or undefined" in message:
+        return Stop("Falta vendorId en el perfil de ASK. Comprueba la asociación con Amazon Developer.")
+    if b"can't resolve profile" in message or b"app config for ask-cli does not exist" in message:
+        return Stop("Falta configurar el perfil de ASK.")
+    if (re.search(rb'"statuscode"\s*:\s*(401|403)\b', message)
+            or any(code in message for code in (b"invalid_grant", b"invalid_token", b"unauthorized",
+                                                b"forbidden", b"refresh lwa tokens failed", b"access denied",
+                                                b"auth token is invalid"))):
+        return Stop(AUTH_FAILURE)
+    return Stop("ASK falló. Revisa el estado de la operación antes de continuar.")
+
+
 def invoke(config, directory, command, *args):
     # Windows can delegate .cmd execution to its command processor. Allow only
     # fixed options, simple identifiers and relative file descriptors here.
@@ -75,9 +92,11 @@ def invoke(config, directory, command, *args):
     result = subprocess.run([config["askPath"], "smapi", command, *args,
                              "--profile", config.get("askProfile", "vwb"), "--full-response"],
                             cwd=directory, shell=False, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=35)
-    require(result.returncode == 0, "ASK falló. Revisa el perfil, la autorización y el estado antes de continuar.")
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=35)
+    if result.returncode:
+        raise ask_failure(result)
     response = json.loads(result.stdout)
+    require(response["statusCode"] not in (401, 403), AUTH_FAILURE)
     require(200 <= response["statusCode"] < 300)
     body = response.get("body") or {}
     if isinstance(body, str):
@@ -97,6 +116,25 @@ def save_private(path, config, original):
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def diagnose(ask):
+    # Login with Amazon can succeed before any developer account is available.
+    body, _ = ask("get-vendor-list")
+    vendors = body.get("vendors")
+    require(isinstance(vendors, list))
+    require(vendors, "Sesión de Amazon válida. Falta completar el registro de Amazon Developer "
+                     "o recibir acceso a una cuenta de desarrollador.")
+    # Only the configured profile may select a vendor, even with multiple accounts.
+    try:
+        catalog, _ = ask("list-skills-for-vendor", "--max-results", "1")
+    except Stop as error:
+        if str(error).startswith("Falta vendorId"):
+            raise Stop("Cuenta de desarrollador disponible. Vuelve a configurar el perfil de ASK "
+                       "para asociarlo a la cuenta correcta.") from None
+        raise
+    require(isinstance(catalog.get("skills"), list))
+    return "Sesión de Amazon y acceso de lectura al catálogo de skills verificados."
 
 
 def check_name(ask):
@@ -139,6 +177,20 @@ def create(ask, path, config, original):
         raise Stop("Registro incierto. No repitas el envío. Verifica en el portal y guarda el ID correcto.") from None
 
 
+def wait_for_manifest(ask, binding, attempts):
+    # HTTP 202 confirms acceptance only. The ID is already saved for safe resumption.
+    for i in range(attempts):
+        if i:
+            time.sleep(3)
+        body, _ = ask("get-skill-status", *binding)
+        state = body.get("manifest", {}).get("lastUpdateRequest", {}).get("status")
+        if state == "SUCCEEDED":
+            return
+        require(state != "FAILED", "Amazon rechazó el manifiesto. Revisa la consola de desarrollo.")
+        require(state in (None, "IN_PROGRESS"))
+    raise Stop("Manifiesto sin confirmar. Reanuda create con la misma configuración privada.")
+
+
 def status(ask, binding):
     body, _ = ask("get-skill-status", *binding)
     require("interactionModel" in body or "manifest" in body)
@@ -170,17 +222,41 @@ def build(ask, binding, model, attempts):
     raise Stop("Compilación sin confirmar. Consulta status antes de volver a intentarlo.")
 
 
-def simulate(ask, binding, attempts):
+def verify_launch(result, skill_id, endpoint):
+    failure = "La simulación no confirmó la apertura de la skill de desarrollo."
+    require(isinstance(result, dict) and not result.get("error"), failure)
+    invocations = result.get("skillExecutionInfo", {}).get("invocations")
+    require(isinstance(invocations, list) and len(invocations) == 1, failure)
+    invocation = invocations[0]
+    source = invocation.get("invocationRequest", {})
+    event = source.get("body", {})
+    request = event.get("request", {})
+    require(request.get("type") == "LaunchRequest" and request.get("locale") == LOCALE, failure)
+    require(source.get("endpoint", endpoint) == endpoint, failure)
+    require(event.get("session", {}).get("application", {}).get("applicationId") == skill_id, failure)
+    speech = invocation.get("invocationResponse", {}).get("body", {}).get("response", {}).get("outputSpeech", {})
+    # An unrelated Alexa utterance or a denial from the handler is not a successful launch.
+    text = speech.get("text")
+    require(speech.get("type") == "PlainText" and isinstance(text, str)
+            and text.startswith(("Dispositivo sin vincular. Tu código temporal es ", "Di estado del puente,")),
+            failure)
+
+
+def simulate(ask, binding, attempts, endpoint):
     require(status(ask, binding) == "SUCCEEDED", "Primero verifica el modelo de desarrollo.")
-    _, headers = ask("simulate-skill", *binding, *STAGE, "--device-locale", LOCALE,
-                     "--input-content", "abre puente de trabajo", "--session-mode", "FORCE_NEW_SESSION")
-    ref = headers["location"].rstrip("/").split("/")[-1]
-    require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}", ref))
+    initial, headers = ask("simulate-skill", *binding, *STAGE, "--device-locale", LOCALE,
+                           "--input-content", "abre puente de trabajo", "--session-mode", "FORCE_NEW_SESSION")
+    location = urlsplit(headers.get("location", "")).path.rstrip("/").split("/")[-1]
+    ref = initial.get("id", location)
+    require(isinstance(ref, str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,199}", ref))
+    require(not location or ref == location, "Referencias de simulación incompatibles.")
     for i in range(attempts):
         if i:
             time.sleep(2)
         body, _ = ask("get-skill-simulation", *binding, *STAGE, "--simulation-id", ref)
+        require(body.get("id", ref) == ref, "Referencia de simulación diferente.")
         if body["status"] == "SUCCESSFUL":
+            verify_launch(body.get("result"), binding[1], endpoint)
             return "Simulación de apertura completada por Amazon. Falta comprobar el Echo físico."
         require(body["status"] == "IN_PROGRESS", "La simulación falló. Revisa el simulador de desarrollo.")
     raise Stop("La simulación sigue pendiente. Comprueba el resultado en la consola.")
@@ -203,10 +279,14 @@ def execute(mode, path, attempts=20):
         def ask(command, *args):
             return invoke(config, work, command, *args)
 
+        if mode == "doctor":
+            return diagnose(ask)
         if mode == "create" and not config.get("skillId"):
             create(ask, path, config, original)
         require(config.get("skillId"), "Falta el ID de la skill de desarrollo.")
         binding = ("--skill-id", config["skillId"])
+        if mode == "create":
+            wait_for_manifest(ask, binding, attempts)
         body, _ = ask("get-skill-manifest", *binding, *STAGE)
         remote = body["manifest"]
         require(remote["publishingInformation"]["locales"][LOCALE]["name"] == NAME
@@ -224,7 +304,7 @@ def execute(mode, path, attempts=20):
             ask("set-skill-enablement", *binding, *STAGE)
             return "Habilitación de desarrollo solicitada."
         if mode == "simulate":
-            return simulate(ask, binding, attempts)
+            return simulate(ask, binding, attempts, config["lambdaArn"])
         raise Stop("Operación desconocida.")
 
 
@@ -237,8 +317,8 @@ def main():
     parser = Parser(description="Prueba de Alexa es-MX en desarrollo. No publica ni certifica.",
                     add_help=False, allow_abbrev=False)
     parser.add_argument("-h", "--help", action="help", help="Muestra esta ayuda.")
-    parser.add_argument("mode", choices=["prepare", "create", "build", "status", "enable", "simulate"],
-                        help="Valida, registra, compila, consulta, habilita en desarrollo o simula la apertura.")
+    parser.add_argument("mode", choices=["prepare", "doctor", "create", "build", "status", "enable", "simulate"],
+                        help="Valida, diagnostica el acceso, registra, compila, consulta, habilita en desarrollo o simula la apertura.")
     parser.add_argument("--config", type=Path, required=True, help="Archivo JSON privado externo al repositorio.")
     parser.add_argument("--attempts", type=int, default=20, help="Máximo de consultas de espera, de 1 a 40.")
     try:
