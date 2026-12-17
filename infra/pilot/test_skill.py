@@ -34,7 +34,9 @@ class SkillTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "pilot.local.json"
-        cli = Path(temp.name) / "ask.cmd"
+        # Windows runners can supply a short 8.3 path for the temporary directory.
+        cli = Path(temp.name) / "TOOLS~1" / "ask.cmd"
+        cli.parent.mkdir()
         cli.touch()
         self.config = {
             "askPath": str(cli), "region": "us-east-1", "table": "demo",

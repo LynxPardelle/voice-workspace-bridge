@@ -46,7 +46,7 @@ def validate(config):
             "Perfil inválido.")
     path = Path(config["askPath"])
     require(path.is_absolute() and path.name.lower() in ("ask.cmd", "ask") and path.is_file()
-            and not re.search(r'[^\w .:/\\-]', str(path)), "Usa la ruta absoluta del ejecutable ASK de confianza.")
+            and not re.search(r'[^\w .:~/\\-]', str(path)), "Usa la ruta absoluta del ejecutable ASK de confianza.")
     if config.get("skillId") is not None:
         require(re.fullmatch(SKILL_ID, config["skillId"]), "Identificador de skill inválido.")
 
