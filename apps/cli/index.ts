@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -9,6 +9,8 @@ import { emptyConfig, parseConfig, type Product } from "../../packages/config/in
 import type { Decision, Request } from "../../packages/contracts/index.js";
 import { inspectCodex, verifyCodexThread } from "../../packages/runtimes/codex/index.js";
 import { beginChatGPTCheck, finishChatGPTCheck } from "../../packages/runtimes/chatgpt/index.js";
+import { verifyDesktopReceipt } from "../../packages/runtimes/chatgpt/receipt.js";
+import { ProbeLog } from "../worker/probes.js";
 import { tick } from "../worker/index.js";
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -18,9 +20,16 @@ function arg(i: number) {
   if (!args[i]) throw new Error("Falta un argumento. Consulta help.");
   return args[i];
 }
-function input() {
+function input(limit = 64_000) {
   if (process.stdin.isTTY) throw new Error("Envía el valor por entrada estándar. Consulta README.");
-  return readFileSync(0, "utf8").trim();
+  const data = Buffer.alloc(limit + 1);
+  let size = 0;
+  while (size <= limit) {
+    const n = readSync(0, data, size, data.length - size, null);
+    if (!n) return data.toString("utf8", 0, size).trim();
+    size += n;
+  }
+  throw new Error("La entrada supera el tamaño permitido.");
 }
 function fromFile(path: string) {
   let text: unknown;
@@ -32,14 +41,16 @@ function help() {
   console.log(`Voice Workspace Bridge · local
   init [demo|FILE] | validate FILE | export FILE | apply FILE
   doctor [codex] | codex-check (JSON por stdin)
+  codex-probe HOST REQUEST MODEL EFFORT | codex-reconcile HOST REQUEST
   chatgpt-begin DEVICE TARGET | chatgpt-check DEVICE TARGET CHALLENGE (respuesta por stdin)
+  desktop-check DEVICE TARGET CHALLENGE (recibo de dos turnos por stdin)
   pair HOST | enroll HOST (código por stdin) | revoke HOST
   bind DEVICE OWNER CHANNEL HOST[,HOST...] | catalog DEVICE
   submit DEVICE chatgpt|codex TARGET REQUEST [summary|question|approval|failure|uncertain] [PROFILE]
   tick [HOST] | start [HOST] | status DEVICE JOB | inbox DEVICE
   decide DEVICE JOB PENDING accept_once|decline|short|detail
   reconcile DEVICE JOB | cancel DEVICE JOB
-Los trabajos de esta versión solo se ejecutan con el simulador. Parada con Ctrl+C.`);
+La cola es simulada. codex-probe crea un hilo real y consume cuota. Parada con Ctrl+C.`);
 }
 
 async function run() {
@@ -76,6 +87,15 @@ async function run() {
       return { channel: binding.channel, deviceId: binding.id, owner: binding.owner };
     };
     switch (cmd) {
+      case "codex-probe":
+      case "codex-reconcile": {
+        const log = new ProbeLog(db, registry);
+        const result = cmd === "codex-probe"
+          ? await log.run(arg(0), arg(1), arg(2), arg(3))
+          : await log.reconcile(arg(0), arg(1));
+        if (result.status !== "verified") process.exitCode = 2;
+        return show(result);
+      }
       case "export":
         if (!arg(0).endsWith(".local.json")) throw new Error("Usa un archivo privado con sufijo .local.json.");
         writeFileSync(arg(0), JSON.stringify(config, null, 2) + "\n", { flag: "wx", mode: 0o600 });
@@ -92,6 +112,17 @@ async function run() {
       case "catalog": return show(catalog(config, identity()));
       case "chatgpt-begin": return show(beginChatGPTCheck(home, config, identity(), arg(1)));
       case "chatgpt-check": return show(finishChatGPTCheck(home, config, identity(), arg(1), arg(2), input()));
+      case "desktop-check": {
+        const who = identity();
+        const target = config.targets.find(t => t.id === arg(1) && t.adapter === "chatgpt-desktop");
+        if (!target) throw new Error("Destino de ChatGPT desconocido.");
+        const proof = input();
+        let receipt;
+        try { receipt = JSON.parse(proof); } catch { throw new Error("Se requiere un recibo JSON."); }
+        const checked = verifyDesktopReceipt(target, arg(2), receipt);
+        finishChatGPTCheck(home, config, who, arg(1), arg(2), receipt.turns[0].items[1].text);
+        return show(checked);
+      }
       case "doctor": {
         const targets = config.targets.map(t => {
           const device = config.devices.find(d => d.allowedHosts.includes(t.hostId));
@@ -106,8 +137,8 @@ async function run() {
         const diagnostic = {
           mode: config.mode, node: process.version, coverage: config.coverage, preferences: config.preferences,
           billing: "Sin cliente de inferencia API. Verifica la cuota y los créditos en la cuenta elegida.",
-          chatgpt: "Sin envío automático. Registra el destino y usa chatgpt-begin para una prueba manual.",
-          codex: "Usa doctor codex para consultar el catálogo local y codex-check para un hilo de prueba.",
+          chatgpt: "Usa chatgpt-begin y valida con chatgpt-check o desktop-check. Sin envío automático.",
+          codex: "Consulta doctor codex y codex-check. La prueba de escritura codex-probe requiere modo local y usa cuota.",
           hosts: config.hosts.map(h => ({ ...h, recentHeartbeat: bridge.online(h.id) })),
           targets, next: !config.hosts.length ? "pair HOST" : !config.devices.length ? "bind DEVICE OWNER cli HOST" :
             !targets.length ? "Exporta la configuración y registra los destinos." : "catalog DEVICE",

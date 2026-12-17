@@ -13,7 +13,9 @@ npm run vwb -- doctor
 npm run vwb -- help
 ```
 
-El modo `local` permite administrar registros y comprobar destinos. La ejecución de trabajos reales está bloqueada. El modo `demo` permite únicamente el simulador. Al inicializar una carpeta nueva también puedes pasar un archivo semilla de confianza mediante `init ARCHIVO`. Repetir `init` preserva la instalación. Un archivo con identidad o modo distinto detiene el proceso. Para cambiar entre instalaciones selecciona otro directorio.
+El modo `local` permite administrar registros y comprobar destinos. El despacho de trabajos de voz a servicios reales está bloqueado. El [ensayo real de Codex](PROBE.md) y la [validación de ChatGPT](CHATGPT.md) se ejecutan por separado. El modo `demo` permite únicamente el simulador. Al inicializar una carpeta nueva también puedes pasar un archivo semilla de confianza mediante `init ARCHIVO`. Repetir `init` preserva la instalación. Un archivo con identidad o modo distinto detiene el proceso. Para cambiar entre instalaciones selecciona otro directorio.
+
+Para comprobar toda la demo sin cambiar el estado del operador, usa `npm run demo`. El script crea una base temporal independiente, ejecuta ciclos de los dos hosts simulados y termina sin dejar un trabajador activo. La demostración interactiva utiliza la base elegida con `VWB_HOME` y se detiene con Ctrl+C.
 
 ## Alta y configuración
 

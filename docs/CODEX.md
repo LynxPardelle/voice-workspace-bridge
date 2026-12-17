@@ -2,6 +2,8 @@
 
 El adaptador experimental abre un proceso de [Codex App Server](https://learn.chatgpt.com/docs/app-server) por entrada y salida estándar. Usa la sesión configurada por el operador. Evita reanudar hilos, iniciar turnos, instalar plugins o resolver solicitudes. La comprobación de un hilo de Codex queda limitada a ese hilo. Un resultado positivo deja pendiente toda comprobación de ChatGPT normal.
 
+La CLI incluye además un [ensayo de escritura independiente](PROBE.md) en un hilo de prueba nuevo. Requiere una orden explícita y consume cuota.
+
 ## Requisitos y diagnóstico
 
 Usa Node.js 24 y un ejecutable nativo de Codex en una entrada absoluta de confianza del `PATH`. En Windows se requiere `codex.exe`. Los lanzadores de shell como `codex.cmd` quedan fuera de esta prueba. Trabaja en una carpeta de confianza y comprueba la cuenta en la interfaz oficial. Desde la raíz del repositorio instalado e inicializado puedes consultar el catálogo sin leer conversaciones.

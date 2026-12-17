@@ -2,7 +2,11 @@
 
 Puente experimental para dirigir una solicitud a una conversación de **ChatGPT** o **Codex** desde un dispositivo registrado. Cada instalación tiene su propio catálogo de hosts, cuentas, perfiles y permisos.
 
-**Versión 0.1.0 · Alcance local.** La cola ejecuta únicamente encargos simulados. La CLI puede leer el catálogo real de Codex y verificar la identidad de un hilo dedicado. Para ChatGPT ofrece una comprobación asistida por una persona. En la instalación de referencia se comprobó también un chat real con herramientas de Desktop externas al programa. El repositorio aún carece de un transporte autónomo a ese chat, a Alexa y a otras computadoras. Consulta la [matriz de capacidades](docs/CAPABILITIES.md) y el [estado de implementación](docs/STATUS.md).
+**Versión 0.2.0 · Alcance experimental.** La cola de voz ejecuta únicamente encargos simulados. La CLI permite [crear y comprobar un hilo real de Codex](docs/PROBE.md) con dos mensajes fijos, deduplicar la solicitud y volver a comprobar el resultado sin reenviar. También valida [un intercambio de dos turnos de ChatGPT](docs/CHATGPT.md) mediante un recibo que aporta un cliente autorizado de Desktop. La instalación de referencia comprobó un proyecto nativo y su chat usando la web oficial y Desktop. Falta el transporte autónomo a ChatGPT, Alexa y otras computadoras. Consulta la [matriz de capacidades](docs/CAPABILITIES.md) y el [estado de implementación](docs/STATUS.md).
+
+## Prueba automática sin credenciales
+
+En un clon con las dependencias instaladas, `npm run demo` compila y ejecuta el recorrido completo con una base temporal aislada. Comprueba dos hosts lógicos, la espera de aprobación, la continuación del mismo turno, solicitudes repetidas y una entrega incierta. Al terminar elimina únicamente su estado temporal.
 
 ## Primera ejecución
 
@@ -43,7 +47,7 @@ La aceptación devuelve el encargo a la cola. Solo el trabajador puede completar
 
 - [Instalación, operación, actualización y eliminación](docs/OPERATIONS.md) · altas, revocaciones, errores y recuperación.
 - [Configuración y perfiles](docs/CONFIG.md) · [esquema](config.schema.json), [demo](examples/demo.json) y [ejemplo local](examples/local.json). Mantén privadas tus referencias y usa tus propias cuentas.
-- [Prueba manual de ChatGPT](docs/CHATGPT.md) y [diagnóstico real de Codex](docs/CODEX.md) · pruebas separadas y opcionales.
+- [Pruebas de ChatGPT](docs/CHATGPT.md) y [diagnóstico real de Codex](docs/CODEX.md) · pruebas separadas y opcionales.
 - [Alexa es-MX](docs/ALEXA.md) · eventos de desarrollo y números de tarea por dispositivo.
 - [Arquitectura](docs/ARCHITECTURE.md), [seguridad](SECURITY.md), [costos](docs/COSTS.md) y [propuesta de piloto](infra/README.md).
 

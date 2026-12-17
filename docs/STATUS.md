@@ -1,20 +1,28 @@
 # Estado de implementación
 
-**16 de diciembre de 2026 · 0.1.0 experimental.** Base local ejecutable. El objetivo de escuchar y encargar trabajo por voz en una conversación real sigue abierto. La [matriz de capacidades](CAPABILITIES.md) distingue pruebas del producto, herramientas de Desktop y funciones del código distribuido.
+**16 de diciembre de 2026 · 0.2.0 experimental.** La instalación local permite comprobar cada producto en un destino real y probar la coordinación de trabajos en una simulación. La cola de voz sigue aislada de los dos productos. La [matriz de capacidades](CAPABILITIES.md) separa la evidencia de la interfaz, los adaptadores y las pruebas sintéticas.
 
 ## Resultado reproducible
 
-- Monorepo TypeScript y npm con lockfile, esquema JSON, dos configuraciones ficticias y CLI. `npm ci --ignore-scripts` y `npm run check` ejecutan la validación, compilación y 49 pruebas sin credenciales personales.
-- Selección explícita de producto y destino, perfiles, catálogo por dispositivo, registros, revocación, colas por host, exclusión de escritores, caducidad y decisiones asociadas al turno. SQLite persiste el estado. El simulador permite ensayar desconexión y pérdida del acuse.
-- Arranque en primer plano y parada comprobados. Dos trabajos de demostración en hosts diferentes recuperaron un recibo incierto y reanudaron una acción aprobada en otro ciclo.
-- En Desktop se comprobó un chat previo de ChatGPT con contexto, fuente y documento de prueba de Drive. En Codex se verificaron creación y continuidad de hilo, configuración y aprobación o rechazo inocuos. El diagnóstico del programa leyó el destino Codex real. El envío autónomo desde la cola a cualquiera de los productos sigue desactivado.
-- [Canal de desarrollo](ALEXA.md) con eventos locales en español de México. [Propuesta de costos y retirada](../infra/README.md) para revisión. Sin servicios AWS desplegados ni compras de API. Sin pruebas con Echo físico.
+- Monorepo TypeScript y npm con lockfile, esquema JSON, dos configuraciones ficticias y CLI. Una instalación limpia con `npm ci --ignore-scripts` pasó `npm run check` con 74 pruebas sin credenciales y la demo de extremo a extremo con `npm run demo`.
+- Selección explícita de producto, destino, perfil y capacidades. Registro y revocación de hosts y dispositivos, colas por host, exclusión de escritores, caducidad y decisiones vinculadas al turno. SQLite persiste el estado.
+- En PowerShell se arrancó el trabajador, se enviaron dos encargos simulados a hosts distintos, se aprobó una vez el segundo y se comprobó su reanudación sin cambiar de turno. Se repitieron las claves sin duplicar trabajos. La bandeja quedó vacía y se detuvo el proceso. La demo automática también recuperó un recibo incierto sin reenviar.
+- [Canal Alexa de desarrollo](ALEXA.md) probado con eventos sintéticos en español de México. [Propuesta de piloto](../infra/README.md) y estimador disponibles para revisión. Sin servicios AWS desplegados, compras de API, publicación de la skill ni pruebas físicas con Echo.
 
-## Siguiente tarea · Comprobar la entrada de ChatGPT desde un proyecto nativo
+## Pruebas independientes en destinos reales
 
-1. En móvil o Desktop, abre Proyectos y crea un proyecto privado **Voice Workspace Bridge** si aún falta. Abre dentro un chat normal de prueba con el nombre **VWB · Continuidad ChatGPT**. Guarda un marcador ficticio exclusivo de ese chat. Conserva referencias solo en el registro privado.
-2. En Desktop, vuelve a consultar proyectos e historial con fuente ChatGPT y verifica que el chat pertenece al proyecto. Envía un segundo mensaje que pida el marcador sin incluirlo. Confirma el resultado por ID. Contrasta la evidencia con el [reto manual](CHATGPT.md).
-3. Evalúa si una interfaz admitida permite al trabajador recibir y devolver un encargo acotado en ese chat. Si se estudia una bandeja de intercambio, comprueba primero permisos de carpeta, cadencia efectiva, costo y continuidad. Evita activar sondeos recurrentes durante la prueba. Documenta el resultado en la matriz antes de habilitar escrituras.
-4. En paralelo, verifica en el selector local de Desktop la carpeta del clon y la asociación del hilo Codex. Para el futuro adaptador de escritura prueba detección del propietario activo y reconciliación de un turno sin duplicarlo.
+**ChatGPT.** Se comprobó el contexto de un chat anterior, una consulta con fuente y una operación de prueba en Drive. Se creó un proyecto privado y otro chat de ChatGPT en la web oficial. Desktop encontró los dos por referencia y recuperó el marcador desde otra superficie. En ese mismo chat un nuevo desafío generado por la CLI terminó con dos respuestas correctas. [El verificador](CHATGPT.md) aceptó el recibo una vez y rechazó su reutilización. El módulo con registro persistente procesó las lecturas finales sin nuevas escrituras. La integración sigue necesitando un cliente de confianza con acceso a Desktop.
 
-Para retomar el desarrollo usa el [README](../README.md) y la [guía operativa](OPERATIONS.md). La referencia exacta de cada entrega es su commit en Git. Mantén fuera de Git la evidencia privada y las referencias de la instalación.
+**Codex.** Se comprobaron hilos, modelo, esfuerzo y decisiones de aprobación y rechazo de órdenes inocuas en pruebas acotadas. El [ensayo de la CLI](PROBE.md) creó un hilo de prueba, completó dos turnos y reconoció una petición repetida. Una sesión independiente verificó el contenido por lectura. La protección añadida para revocación y cambio de cuenta antes de cada escritura se probó con transporte sintético.
+
+**Proyecto de desarrollo.** App Server confirmó la carpeta y su proyecto local. En Desktop se encontró el proyecto de ChatGPT. La entrada de carpeta local sigue ausente en ese catálogo. Desktop rechazó el traslado de dos hilos dedicados al no identificar su proyecto de origen. El proyecto privado y el directorio de código conservan identidades independientes.
+
+## Siguiente tarea · Probar un encargo acotado desde un cliente autorizado
+
+Desde móvil o Desktop, retomar en el proyecto nativo con esta tarea de desarrollo. Evaluar un transporte admitido que pueda autenticar al cliente de ChatGPT y enlazar una solicitud local al chat de prueba.
+
+1. Comprobar qué interfaz puede aportar cuenta, espacio, proyecto, conversación y propiedad de escritura sin usar endpoints privados. Si solo existe el acceso asistido de Desktop, conservar ese límite en la matriz.
+2. Implementar una prueba con una única solicitud de lectura de estado y una respuesta breve. Vincular petición, remitente, turno y resultado. Simular desconexión después del envío, revocación y dos clientes competidores.
+3. Aceptar la prueba solo si hay evidencia del turno correcto, aislamiento del dispositivo y ausencia de reenvío tras reiniciar. Mantener cerrada la cola de voz para tareas reales mientras falte una de las comprobaciones.
+
+Para retomar usa el [README](../README.md) y la [guía operativa](OPERATIONS.md). La referencia exacta de cada entrega es su commit en Git. Conserva la evidencia de esta instalación fuera del repositorio.

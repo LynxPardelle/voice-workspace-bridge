@@ -1,6 +1,6 @@
 {
   "name": "voice-workspace-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -16,9 +16,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test \"dist/tests/*.test.js\"",
+    "test": "npm run build && node --test \"dist/tests/*.test.js\" \"tests/*.test.mjs\"",
     "vwb": "node dist/apps/cli/index.js",
     "start": "node dist/apps/cli/index.js start",
+    "demo": "npm run build && node scripts/demo.mjs",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {

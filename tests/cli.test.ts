@@ -1,11 +1,11 @@
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, rmdirSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-test("CLI reopens private state and separates registration, simulation and live checks", t => {
+function isolated(t: TestContext) {
   const home = mkdtempSync(join(tmpdir(), "vwb-cli-"));
   t.after(() => {
     for (const name of readdirSync(home)) unlinkSync(join(home, name));
@@ -17,7 +17,39 @@ test("CLI reopens private state and separates registration, simulation and live 
     assert.equal(result.status, exit, result.stderr);
     return result.stdout.trim();
   };
+  return run;
+}
+
+test("CLI accepts one Desktop report, rejects mismatches, oversize input and replay", t => {
+  const run = isolated(t);
+  run("init examples/local.json");
+  const { challenge, prompt, followUp } = JSON.parse(run("chatgpt-begin desk test-chat"));
+  const command = "desktop-check desk test-chat " + challenge;
+  const turn = (id: string, text: string, reply: string) => ({
+    id, status: "completed", items: [
+      { type: "userMessage", content: [{ type: "text", text }] },
+      { type: "agentMessage", text: reply },
+    ],
+  });
+  const report = {
+    listing: { id: "example-conversation", projectId: "example-project", kind: "chatgpt", status: "idle" },
+    thread: { id: "example-conversation", kind: "chatgpt", status: { type: "idle" } },
+    turns: [turn("second", followUp, "VWB-" + challenge), turn("first", prompt, "LISTO")],
+  };
+  const input = JSON.stringify(report);
+  for (const bad of ["{", " ".repeat(64_001) + input, input.replace("example-project", "other")]) {
+    assert.equal(run(command, bad, 1), "");
+  }
+  assert.deepEqual(JSON.parse(run(command, input)), {
+    matched: true, evidence: "desktop-reported", status: "partial", turns: 2,
+  });
+  assert.equal(run(command, input, 1), "");
+});
+
+test("CLI reopens private state and separates registration, simulation and live checks", t => {
+  const run = isolated(t);
   run("init demo");
+  run("codex-probe host-a request model low", "", 1);
   const code = run("pair spare");
   run("enroll spare", code);
   run("enroll spare", code, 1);

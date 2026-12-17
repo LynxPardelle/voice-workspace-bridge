@@ -28,6 +28,14 @@ function binding(input: Config, identity: Identity, targetId: string, challenge:
 }
 
 // No user-provided text or destination reference goes into either prompt.
+export function chatGPTMessages(challenge: string) {
+  if (typeof challenge !== "string" || !/^[a-f0-9]{32}$/.test(challenge)) throw new Error("Invalid challenge.");
+  return {
+    prompt: "Prueba de continuidad. Sin herramientas ni memoria guardada, conserva solo para el siguiente mensaje de este chat el código VWB-" + challenge + ". Responde únicamente LISTO.",
+    followUp: "Sin usar herramientas, responde solo con el código literal de la prueba de continuidad del mensaje anterior.",
+  };
+}
+
 export function beginChatGPTCheck(stateDir: string, config: Config, identity: Identity, targetId: string) {
   const challenge = randomBytes(16).toString("hex");
   const until = Date.now() + ttl;
@@ -41,8 +49,7 @@ export function beginChatGPTCheck(stateDir: string, config: Config, identity: Id
   }
   return {
     ...report, challenge, expiresAt: new Date(until).toISOString(),
-    prompt: "Prueba de continuidad. Sin herramientas ni memoria guardada, conserva solo para el siguiente mensaje de este chat el código VWB-" + challenge + ". Responde únicamente LISTO.",
-    followUp: "Sin usar herramientas, responde solo con el código literal de la prueba de continuidad del mensaje anterior.",
+    ...chatGPTMessages(challenge),
   };
 }
 

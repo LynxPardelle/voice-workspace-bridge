@@ -17,7 +17,7 @@
 5. Cada perfil pertenece a un único destino y elige modelo, esfuerzo, lectura, escritura, red, skills y apps. Indica la cuenta y los permisos de cada app. Utiliza identificadores de la lista específica del destino. La capacidad de leer archivos no garantiza que el acceso quede aislado a un directorio.
 6. Consulta el catálogo con la identidad vinculada. Su cobertura es `registered_only`. Incluye los destinos registrados de hosts permitidos y vigentes. Omite referencias originales y evidencia. La compatibilidad y la posibilidad de envío son campos distintos. Si alguien declara a mano que un adaptador real tiene soporte total o parcial, el catálogo conserva su estado efectivo sin verificar.
 
-El modo `local` puede comenzar vacío o con el [ejemplo local](../examples/local.json), que registra la laptop ficticia `laptop`, el dispositivo `desk` y el chat pendiente `test-chat`. Solo `demo` admite el adaptador `mock`. El envío a los adaptadores reales está bloqueado en ambos modos, incluso si se edita `status` a mano. El diagnóstico de Codex se ejecuta por separado. `billing: "subscription_only"` expresa la política del puente. No cambia los ajustes de crédito de una cuenta.
+El modo `local` puede comenzar vacío o con el [ejemplo local](../examples/local.json), que registra la laptop ficticia `laptop`, el dispositivo `desk` y el chat pendiente `test-chat`. Solo `demo` admite el adaptador `mock`. El envío desde la cola a los adaptadores reales está bloqueado en ambos modos, incluso si se edita `status` a mano. El diagnóstico y el ensayo acotado de escritura de Codex se ejecutan por separado. `billing: "subscription_only"` expresa la política del puente. No cambia los ajustes de crédito de una cuenta.
 
 ## Registro local y límites de confianza
 
